@@ -24,7 +24,7 @@ export default function Popup() {
     } catch { setError('Reload Yomitomo in Chrome and try again.') }
   }
   return <div className="popup">
-    <div className="between"><div className="brand"><b>読</b> Yomitomo</div>
+    <div className="between"><div className="brand"><img src="/icons/yomitomo-48.png" width="34" height="34" alt="" /> Yomitomo</div>
       <button onClick={() => {setJp(!jp); chrome.storage?.local.set({ jp: !jp })}}>{jp ? 'EN' : '日本語'}</button></div>
     <p>{jp ? '単語を調べて、質問して、Anki に保存。' : 'Look up words, ask questions and save what you learn.'}</p>
     <button className="primary full" onClick={() => open(true)}>{jp ? '読み友を開く' : 'Open Yomitomo'} <FiArrowRight /></button>

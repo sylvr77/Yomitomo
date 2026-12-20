@@ -5,7 +5,17 @@
   "description": "Look up Japanese, Mandarin and Korean offline, ask language questions and create Anki notes.",
   "action": {
     "default_title": "Yomitomo",
-    "default_popup": "src/popup/index.html"
+    "default_popup": "src/popup/index.html",
+    "default_icon": {
+      "16": "icons/yomitomo-16.png",
+      "20": "icons/yomitomo-20.png",
+      "24": "icons/yomitomo-24.png",
+      "32": "icons/yomitomo-32.png",
+      "40": "icons/yomitomo-40.png",
+      "48": "icons/yomitomo-48.png",
+      "64": "icons/yomitomo-64.png",
+      "128": "icons/yomitomo-128.png"
+    }
   },
   "permissions": [
     "sidePanel",
@@ -44,5 +54,15 @@
   "minimum_chrome_version": "116",
   "side_panel": {
     "default_path": "src/overlay/overlay.html"
+  },
+  "icons": {
+    "16": "icons/yomitomo-16.png",
+    "20": "icons/yomitomo-20.png",
+    "24": "icons/yomitomo-24.png",
+    "32": "icons/yomitomo-32.png",
+    "40": "icons/yomitomo-40.png",
+    "48": "icons/yomitomo-48.png",
+    "64": "icons/yomitomo-64.png",
+    "128": "icons/yomitomo-128.png"
   }
 }

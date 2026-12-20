@@ -23,7 +23,7 @@ body { background: white }
 svg { width:17px; height:17px; flex-shrink:0 }
 .between,.brand,.term,nav,form { display:flex; align-items:center; gap:8px; justify-content:space-between }
 .brand { font-weight:750; font-size:19px; letter-spacing:-.7px }
-.brand b,.glyph { background:#5546cb; color:white; border-radius:11px; display:grid; place-items:center; height:34px; width:34px; font: bold 21px serif }
+.glyph { background:#5546cb; color:white; border-radius:11px; display:grid; place-items:center; height:34px; width:34px; font: bold 21px serif }
 .mast { padding:16px 18px 12px }
 .reader .icon,.reader .pin { border:0; color:var(--muted); padding:6px }
 .reader .pin { font-size:12px }

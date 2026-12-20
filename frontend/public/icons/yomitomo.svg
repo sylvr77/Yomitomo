@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">
+  <title>Yomitomo reading buddy</title>
+  <defs>
+    <linearGradient id="cover" x1="0" y1="0" x2=".65" y2="1">
+      <stop stop-color="#7862ef"/>
+      <stop offset="1" stop-color="#4939ba"/>
+    </linearGradient>
+  </defs>
+  <rect width="128" height="128" rx="32" fill="url(#cover)"/>
+  <path fill="#fff" d="M16 34Q16 28 22 28Q47 26 64 39Q81 26 106 28Q112 28 112 34V90Q112 95 106 95Q82 93 64 105Q46 93 22 95Q16 95 16 90Z"/>
+  <path fill="#96f4d3" d="M84 18H100V48L92 42L84 48Z"/>
+  <g fill="#342579">
+    <rect x="33" y="52" width="12" height="17" rx="6"/>
+    <rect x="83" y="52" width="12" height="17" rx="6"/>
+  </g>
+  <path d="M52 73Q64 87 76 73" fill="none" stroke="#342579" stroke-width="8" stroke-linecap="round"/>
+</svg>

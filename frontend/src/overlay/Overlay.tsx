@@ -158,7 +158,7 @@ export default function Overlay() {
 
   return <div className="reader" data-dark={!!dark}>
     <div className="mast between">
-      <div className="brand"><b>読</b> Yomitomo</div>
+      <div className="brand"><img src="/icons/yomitomo-48.png" width="34" height="34" alt="" /> Yomitomo</div>
       <div className="between"><button className="icon" aria-label="Settings" aria-expanded={settings} onClick={() => setSettings(!settings)}><FiSettings /></button>
       <button className="icon" aria-label="Toggle dark mode" onClick={() => {
         setPrefs({ ...prefs, dark: !dark })
