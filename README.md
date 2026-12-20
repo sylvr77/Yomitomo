@@ -24,6 +24,23 @@ The single root lockfile covers both npm workspaces. If you already have the rep
 
 **After editing** React, CSS, the manifest, or extension scripts, wait for Vite to rebuild, click **Reload** on Yomitomo in `chrome://extensions/`, then refresh the webpage. Backend code changes restart the API automatically. Stop development with Ctrl+C.
 
+## Shortcuts and floating lookup
+
+The popup and side panel show a first-run guide. Click **Shortcuts** to reopen it, toggle floating definitions, or customize Chrome bindings. Chrome reports the actual shortcuts there, including unassigned commands.
+
+| Default shortcut | Action |
+| --- | --- |
+| Hold Shift and hover | Show a local Japanese, Mandarin or Korean definition near the cursor, even with the panel closed |
+| Release Shift or press Esc | Hide the floating definition |
+| Ctrl+Shift+K | Open the reading panel or toggle it on supported Chrome versions |
+| Ctrl+Shift+Y | Open the extension popup |
+| Enter in Chat | Send |
+| Shift+Enter in Chat | Insert a line break |
+
+The floating definition is an offline preview. To choose a different reading, review a sentence or make a card, open the panel and hover again. Locking the panel pauses selection tracking while the tooltip remains independent.
+
+Japanese results with an exact headword and reading match show accent numbers in the tooltip and a pitch graph in the panel. These are dictionary patterns, including alternative drops when available. They describe the base form, which can differ from a conjugation in context. The final circle indicates the pitch of a following particle. To rebuild the index run `node scripts/pitch.mjs PATH_TO_ACCENTS_TXT` using the Kanjium data linked in [sources](frontend/public/dictionaries/sources.html).
+
 ## Offline lookup
 
 Run `npm ci` and `npm run build` once, then load `frontend/dist` as described above. No API key, running server, or dictionary download is needed for local definitions.
@@ -57,7 +74,8 @@ Create `backend/.env` from [backend/.env.example](backend/.env.example) if it do
 
 ```dotenv
 OPENAI_API_KEY=your_key_here
-OPENAI_MODEL=gpt-4o-mini
+OPENAI_MODEL=gpt-6-luna
+OPENAI_AUDIO_MODEL=gpt-realtime-2.1-mini
 PORT=5000
 ```
 
@@ -93,6 +111,12 @@ Click **Open Yomitomo** or press Ctrl+Shift+K. Drag the Chrome panel edge to res
 6. **Add to Anki** checks the note with `canAddNotes` and submits it with `addNote` only if accepted. The editor displays the note ID on success. Anki creates cards according to the chosen note type.
 
 **Mock AI still saves to your real Anki collection.** Close the editor before clicking Add to Anki or Quick add if you only want to preview. Manual editing and saving work without the Express server. Use **Reconnect** after opening Anki or **Refresh** after changing decks or profiles.
+
+## Pronunciation audio for Anki
+
+Open **Review in Anki** or the standalone editor. In **Pronunciation audio**, choose an MP3 or WAV up to 2 MB. The file stays local. Alternatively, **Generate AI audio** explicitly sends the expression (up to 300 characters) and language to the backend for paid OpenAI Realtime synthesis. The default text model is GPT-6 Luna. Voice generation uses a separate speech-capable model and requires live API access.
+
+Preview the recording, download it if desired, and select the destination field. Choose a field rendered by the note template. Audio is sent with the note through AnkiConnect after duplicate validation. Quick add stays text-only. Browser speech playback does not attach audio. Mock mode supports local files but never generates paid speech.
 
 ## Commands
 

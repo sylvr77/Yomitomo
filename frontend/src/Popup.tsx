@@ -1,3 +1,4 @@
+import { Shortcuts } from './Shortcuts'
 import { useEffect, useState } from 'react'
 import { FiArrowRight, FiLayers } from 'react-icons/fi'
 import { openEditor } from './anki/save'
@@ -28,7 +29,8 @@ export default function Popup() {
     <p>{jp ? '単語を調べて、質問して、Anki に保存。' : 'Look up words, ask questions and save what you learn.'}</p>
     <button className="primary full" onClick={() => open(true)}>{jp ? '読み友を開く' : 'Open Yomitomo'} <FiArrowRight /></button>
     <button className="full" onClick={() => open(false)}><FiLayers />{jp ? 'Anki に追加' : 'New Anki note'}</button>
-    <div className="between info"><span><i className={status === 'Connected' ? 'online' : ''} />Anki · {status}</span><kbd>Ctrl Shift K</kbd></div>
+    <div className="between info"><span><i className={status === 'Connected' ? 'online' : ''} />Anki · {status}</span></div>
+    <Shortcuts japanese={jp} />
     {error && <p className="error">{error}</p>}
   </div>
 }

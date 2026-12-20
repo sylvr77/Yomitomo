@@ -1,3 +1,4 @@
+import { morae, pattern, accents } from './src/dictionary/pitch.ts'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
@@ -60,4 +61,21 @@ test('personal dictionaries can be added and removed without replacing bundled e
   assert.ok(entries.some(entry => !entry.custom))
   db.configure({})
   assert.ok(!(await db.lookup('猫', ['ja']))[0].custom)
+})
+
+
+test('pitch graphs group small kana and distinguish flat from final drops', () => {
+  assert.deepEqual(morae('きょうしつ'), ['きょ','う','し','つ'])
+  assert.deepEqual(morae('がっこう'), ['が','っ','こ','う'])
+  assert.deepEqual(pattern('はし', 0).points.map(p => p.high), [false,true,true])
+  assert.deepEqual(pattern('はし', 2).points.map(p => p.high), [false,true,false])
+  assert.equal(pattern('はし', 1).name, 'Atamadaka')
+  assert.equal(pattern('たべる', 2).name, 'Nakadaka')
+})
+
+test('pitch lookup requires matching spelling and reading', async t => {
+  t.mock.method(globalThis, 'fetch', async () => new Response(await load('pitch')))
+  assert.deepEqual(await accents('橋', 'はし'), [2])
+  assert.deepEqual(await accents('箸', 'はし'), [1])
+  assert.deepEqual(await accents('橋', 'ねこ'), [])
 })

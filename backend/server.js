@@ -1,3 +1,4 @@
+import { pronunciation } from './utils/pronunciation.js';
 import { createVocabulary } from './controllers/ChatControllers.js';
 import express from 'express';
 import { mockAI } from './openai.js';
@@ -9,6 +10,7 @@ const port = Number(process.env.PORT || 5000);
 app.use(express.json());
 app.use('/api/chat', ChatRoutes);
 app.post('/api/vocabulary', createVocabulary);
+app.post('/api/pronunciation', pronunciation);
 app.use((error, req, res, next) => {
     if (res.headersSent) return next(error);
     if (error.status === 413) {

@@ -12,6 +12,7 @@
     "storage"
   ],
   "background": {
+    "type": "module",
     "service_worker": "background.js"
   },
   "content_scripts": [

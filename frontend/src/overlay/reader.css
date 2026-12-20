@@ -99,9 +99,35 @@ kbd { padding:3px 6px; background:var(--wash); border-radius:5px }
 .reader .dictionaryChoices button[aria-pressed=true] { color:var(--accent); background:var(--tint); border-color:var(--accent) }
 .dictionaryMeta { margin-top:10px; display:grid; gap:4px; color:var(--muted); font-size:12px }
 .dictionaryMeta strong { font-size:18px; color:var(--ink) }
-.dictionaryMeta + h1 { font-size:17px; font-weight:600; line-height:1.5 }
+.dictionaryMeta ~ h1 { font-size:17px; font-weight:600; line-height:1.5 }
 .reader .credit,.dictionarySettings a { color:var(--accent); font-size:12px }
 .dictionarySettings label { display:grid; margin-top:10px }
 .reader .dictionarySettings input { width:100%; margin-bottom:8px }
 .reader .settings details { font-size:13px; margin-bottom:8px }
 .reader .meaning .badge:empty { display:none }
+
+
+.pitch { padding:10px 0; border-block:1px solid var(--rule) }
+.pitchRow,.contour { display:flex; align-items:center; gap:8px }
+.pitchRow { color:var(--muted); justify-content:space-between; flex-wrap:wrap; margin-top:8px; font-size:12px }
+.contour { gap:0; overflow:auto; max-width:100%; padding-top:9px }
+.contour span { color:var(--ink); padding:2px 3px; font-size:16px; border-top:2px solid var(--muted) }
+.contour .high { transform:translateY(-7px); border-color:var(--accent); color:var(--accent) }
+.pitch details { font-size:12px; color:var(--muted) }
+.pitch summary { padding-bottom:0 }
+.pitch a { color:var(--accent) }
+
+
+.shortcuts { margin:0 16px 10px; flex-shrink:0; background:var(--wash); border-radius:12px; font-size:12px }
+.popup .shortcuts { margin:12px 0 0 }
+.shortcuts button.guideToggle { width:100%; color:var(--accent); justify-content:flex-start; background:transparent; border:0 }
+.guideToggle span { margin-left:auto; font-size:17px }
+.guideBody { padding:0 12px 12px; max-height:min(42vh,340px); overflow:auto }
+.popup .guideBody { max-height:225px }
+.guideBody p { margin:0 0 8px }
+.guideBody .between { padding:4px 0 }
+.guideBody label { display:flex; align-items:center; margin:8px 0 }
+.guideBody label input { width:auto }
+.guideBody kbd { background:var(--paper); white-space:nowrap; border:1px solid var(--rule) }
+.guideBody button { font-size:12px; padding:7px }
+.reader:has(.settings) .guideBody { max-height:13vh }

@@ -1,3 +1,5 @@
+import { Shortcuts } from '../Shortcuts'
+import { PitchGraph } from '../dictionary/PitchGraph'
 import { useDictionary } from '../dictionary/useDictionary'
 import { DictionarySettings } from '../dictionary/DictionarySettings'
 import { DictionaryChoices } from '../dictionary/DictionaryChoices'
@@ -163,6 +165,7 @@ export default function Overlay() {
         chrome.storage?.local.set({ dark: !dark })
       }}>{dark ? <FiSun /> : <FiMoon />}</button></div>
     </div>
+    <Shortcuts />
     {settings && <div className="settings">
       <fieldset disabled={!!pending}><LanguageSettings value={preferences} change={updatePreferences} /></fieldset>
       <label><input type="checkbox" checked={furigana} onChange={e => {
@@ -210,6 +213,7 @@ export default function Overlay() {
             {selected.head !== text && <strong>{selected.head} {draft.reading}</strong>}
             {selected.head === text && !furigana && draft.reading && <strong>{draft.reading}</strong>}
           </div>}
+          {selected?.language === 'ja' && <PitchGraph word={selected.head} reading={selected.reading} />}
           <h1 dir="auto">{draft.meaning}</h1>
           {selected && !ai && !selected.custom && selected.meaning.includes('; ') &&
             <label className="senses">Meaning for Anki

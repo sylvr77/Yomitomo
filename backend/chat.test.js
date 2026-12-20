@@ -93,3 +93,9 @@ test('both endpoints reject unknown settings before constructing prompts', async
     assert.equal((await post(body)).status, 400);
     assert.equal((await post(body, 'vocabulary')).status, 400);
 });
+
+
+test('pronunciation validates input and never bills in mock mode', async () => {
+    assert.equal((await post({ text: '', language: 'ja' }, 'pronunciation')).status, 400);
+    assert.equal((await post({ text: '食べる', language: 'ja' }, 'pronunciation')).status, 503);
+});

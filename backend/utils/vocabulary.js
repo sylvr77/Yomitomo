@@ -1,6 +1,6 @@
 import { languagePrompt, codes } from './constants.js';
 import { sampleFor } from './samples.js';
-import openai from '../openai.js';
+import openai, { textOptions } from '../openai.js';
 
 const fields = ['reading', 'meaning', 'partOfSpeech', 'sentence', 'translation'];
 const schema = {
@@ -17,7 +17,7 @@ export async function vocabulary(expression, sentence, languages) {
     if (!openai) return sampleFor(expression, sentence, languages);
 
     const response = await openai.chat.completions.create({
-        model: process.env.OPENAI_MODEL || 'gpt-4o-mini',
+        ...textOptions,
         messages: [
             { role: 'system', content: `Create a plain text vocabulary note. ${languagePrompt(languages)} Return the source language code (zh for Mandarin, yue for Cantonese, other for unlisted languages, und for uncertainty), reading, concise meaning, part of speech, a natural example in the source language and its translation. If a sentence is supplied, use it verbatim, translate it and explain the meaning in its context.` },
             { role: 'user', content: JSON.stringify({ expression, sentence }) }

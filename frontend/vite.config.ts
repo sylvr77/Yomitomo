@@ -10,7 +10,7 @@ export default defineConfig({
     {
       name: 'watch-extension-files',
       buildStart() {
-        for (const file of ['manifest.json', 'background.js', 'contentScript.js']) {
+        for (const file of ['manifest.json', 'contentScript.js']) {
           this.addWatchFile('public/' + file)
         }
       }
@@ -20,13 +20,14 @@ export default defineConfig({
     outDir: "dist",
     rollupOptions: {
       input: {
+        background: "src/background.ts",
         popup: "src/popup/index.html",
         anki: "src/anki/index.html",
         overlay: "src/overlay/overlay.html"
       },
       output: {
         // Name the bundles so you can refer to them in your manifest and content script
-        entryFileNames: "[name].bundle.js"
+        entryFileNames: chunk => chunk.name === 'background' ? 'background.js' : '[name].bundle.js'
       }
     }
   },

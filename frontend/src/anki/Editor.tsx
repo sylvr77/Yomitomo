@@ -1,3 +1,4 @@
+import { AudioClip, type Clip } from './AudioClip'
 import { LanguageSelect } from '../LanguageSettings'
 import type { Preferences, Source } from '../languages'
 import { mappingKey, profileKey, readProfile, readMapping } from './profile'
@@ -8,9 +9,11 @@ import { generateVocabulary } from './vocabulary'
 import { openEditor, submit } from './save'
 import { Preview } from './Preview'
 
-type Props = { language: Source, preferences: Preferences, initial: Draft, mock?: boolean, onDone?: () => void, onEdit?: () => void }
+type Props = { initialClip?: Clip, language: Source, preferences: Preferences, initial: Draft, mock?: boolean, onDone?: () => void, onEdit?: () => void }
 
-export function Editor({ language, preferences, initial, mock, onDone, onEdit }: Props) {
+export function Editor({ initialClip, language, preferences, initial, mock, onDone, onEdit }: Props) {
+  const [clip, setClip] = useState(initialClip)
+  const [preparing, setPreparing] = useState(false)
   const [target, setTarget] = useState(language)
   const [draft, setDraft] = useState(initial)
   const [library, setLibrary] = useState<{ decks: string[], models: string[] }>()
@@ -117,7 +120,7 @@ export function Editor({ language, preferences, initial, mock, onDone, onEdit }:
     setError('')
     setStatus('')
     try {
-      const id = await submit(draft, deck, model, fields, mapping, tags)
+      const id = await submit(draft, deck, model, fields, mapping, tags, clip)
       setStatus(`Added note ${id} to ${deck}.`)
       setSaved(true)
     } catch (e) {
@@ -127,14 +130,14 @@ export function Editor({ language, preferences, initial, mock, onDone, onEdit }:
 
   return <div className="editor">
     <header>
-      {onDone ? <button disabled={!!busy} onClick={() => openEditor(draft, sample, target)}>Open window ↗</button> :
+      {onDone ? <button disabled={preparing || !!busy} onClick={() => openEditor(draft, sample, target, clip)}>Open window ↗</button> :
         <div><small>YOMITOMO</small><h1>New Anki note</h1></div>}
-      <button disabled={!!busy || saved} onClick={() => setAttempt(attempt + 1)}>
+      <button disabled={preparing || !!busy || saved} onClick={() => setAttempt(attempt + 1)}>
         <i className={library ? 'online' : ''} />{library ? 'Connected · Refresh' : 'Reconnect'}
       </button>
     </header>
     <main>
-      <fieldset disabled={!!busy || saved}>
+      <fieldset disabled={preparing || !!busy || saved}>
         <section className="pair">
           <div className="wide"><LanguageSelect label="Note language" value={target} automatic="Auto-detect on generation"
             change={next => { onEdit?.(); setFields([]); setLibrary(undefined); setTarget(next) }} /></div>
@@ -160,11 +163,13 @@ export function Editor({ language, preferences, initial, mock, onDone, onEdit }:
                 {labels[key]}
                 <textarea dir="auto" rows={key === 'sentence' ? 2 : 1} value={draft[key]}
                   maxLength={key === 'expression' || key === 'sentence' ? 1000 : undefined}
-                  onChange={e => { onEdit?.(); setDraft({ ...draft, [key]: e.target.value }) }} />
+                  onChange={e => { onEdit?.(); if (key === 'expression' && clip?.generated) setClip(undefined); setDraft({ ...draft, [key]: e.target.value }) }} />
               </label>)}
             <label className="wide">Tags · separate with spaces<input value={tags} onChange={e => setTags(e.target.value)} /></label>
           </div>
         </section>
+        <AudioClip fields={fields} expression={draft.expression} language={target} clip={clip}
+          change={value => { setClip(value); onEdit?.() }} loading={setPreparing} />
         <section>
           <h2>Card preview</h2>
           {!!fields.length && <Preview rows={rows} />}
@@ -183,10 +188,10 @@ export function Editor({ language, preferences, initial, mock, onDone, onEdit }:
       </fieldset>
     </main>
     <footer>
-      <div role="status" className={error ? 'error' : ''}>{busy || error || status || issue || 'Review the fields before adding.'}</div>
+      <div role="status" className={error ? 'error' : ''}>{(preparing && 'Preparing audio…') || busy || error || status || issue || 'Review the fields before adding.'}</div>
       {saved ? <button className="primary" onClick={() => onDone ? onDone() : window.close()}>Done</button> :
         <button className="primary" onClick={save}
-          disabled={!!busy || !!issue || !fields.length}>Add to Anki</button>}
+          disabled={preparing || !!busy || !!issue || !fields.length}>Add to Anki</button>}
     </footer>
   </div>
 }

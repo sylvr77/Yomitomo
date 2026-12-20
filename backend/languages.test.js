@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
+process.env.OPENAI_MODEL = '';
 process.env.MOCK_AI = 'false';
 process.env.OPENAI_API_KEY = 'local-test-only';
 const { default: client } = await import('./openai.js');
@@ -20,6 +21,9 @@ test('live request builders respect three independent language settings', async 
     assert.equal(entry.card.reading, '');
     await waitingForAIResponse({ languages, message: 'Translate', previousMessages: [], isTranslationRequest: true });
     for (const request of calls) {
+        assert.equal(request.model, 'gpt-6-luna');
+        assert.equal(request.reasoning_effort, 'none');
+        assert.equal('temperature' in request, false);
         const prompt = request.messages[0].content;
         assert.match(prompt, /Spanish/);
         assert.match(prompt, /labels in German/);

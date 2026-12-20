@@ -1,4 +1,4 @@
-import openai from '../openai.js';
+import openai, { textOptions } from '../openai.js';
 import { sampleFor } from './samples.js';
 import { languagePrompt } from './constants.js';
 
@@ -14,7 +14,7 @@ export async function waitingForAIResponse({
     }
 
     const response = await openai.chat.completions.create({
-        model: process.env.OPENAI_MODEL || 'gpt-4o-mini',
+        ...textOptions,
         messages: [
             { role: 'system', content: `You are a language tutor. Explain grammar, vocabulary and usage clearly in under 200 words unless asked for detail. ${languagePrompt(languages)} ${isTranslationRequest ? 'Translate only the highlighted material into the selected translation language.' : 'Honor explicit requests for another language or transcription.'}` },
             ...previousMessages.slice(-5).map(msg => ({
@@ -23,8 +23,6 @@ export async function waitingForAIResponse({
             })),
             { role: 'user', content: `Highlighted text: ${highlightedText}\nQuestion: ${message}` },
         ],
-        temperature: 0.7,
-        presence_penalty: 0.1,
     });
     const text = response.choices[0]?.message?.content;
     if (!text?.trim()) throw new Error('Empty AI response');
