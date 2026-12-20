@@ -81,6 +81,12 @@ function Popup() {
           </button>
 
           <button
+            onClick={() => chrome.runtime.sendMessage({ action: 'openAnkiEditor' })}
+            className="rounded-2xl bg-indigo-700 text-white px-8 py-2 w-48 cursor-pointer">
+            {language === 'EN' ? 'New Anki note' : 'Anki に追加'}
+          </button>
+
+          <button
           onClick = {toggleLanguage}
 
           

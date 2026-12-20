@@ -13,7 +13,7 @@ interface Message {
 
 // CSS Reset style to prevent inherited zoom/scaling issues
 const cssReset = `
-  * {
+  #yomitomo-overlay * {
     margin: 0;
     padding: 0;
     box-sizing: border-box;
@@ -21,7 +21,7 @@ const cssReset = `
     -webkit-text-size-adjust: 100%;
   }
   
-  body, html {
+  #yomitomo-overlay {
     -webkit-font-smoothing: antialiased;
   }
 `;
@@ -32,40 +32,24 @@ const Overlay: React.FC = () => {
   const [isTextLocked, setIsTextLocked] = useState(false); // New state to track if text is locked
   const [messages, setMessages] = useState<Message[]>([]); // Lift messages state up
 
-  // Listen for messages to toggle overlay state
   useEffect(() => {
-    const handleMessage = (event: MessageEvent) => {
-      if (event.data === "toggleOverlay2") {
-        setIsVisible((prev) => !prev); // Toggle visibility
-        console.log("Toggling overlay visibility via message");
-      }
-
-      // Handle receiving highlighted text - only update if not locked
-      if (event.data && typeof event.data === "object" && event.data.action === "highlightedText" && !isTextLocked) {
-        setHighlightedText(event.data.highlightedText);
-        console.log("Received highlighted text:", event.data.highlightedText);
-      }
+    const toggle = () => setIsVisible(prev => !prev);
+    const select = () => {
+      const selection = window.getSelection();
+      if (isTextLocked || !selection || document.getElementById('yomitomo-overlay')?.contains(selection.anchorNode)) return;
+      const text = selection.toString().trim();
+      if (text) setHighlightedText(text);
     };
-
-    window.addEventListener("message", handleMessage);
-
-    // Try to get currently selected text when overlay opens
-    const selection = window.getSelection();
-    if (selection && selection.toString() && !isTextLocked) {
-      setHighlightedText(selection.toString());
-    }
-
+    select();
+    window.addEventListener('yomitomo-toggle', toggle);
+    document.addEventListener('mouseup', select);
     return () => {
-      window.removeEventListener("message", handleMessage);
+      window.removeEventListener('yomitomo-toggle', toggle);
+      document.removeEventListener('mouseup', select);
     };
-  }, [isTextLocked]); // Add isTextLocked as a dependency to re-establish the listener when it changes
+  }, [isTextLocked]);
 
-  // Close function
-  const closeOverlay = () => {
-    // Send a message to content script to handle the toggle
-    window.postMessage("closeOverlayFromInside", "*");
-    console.log("Sending close message to content script");
-  };
+  const closeOverlay = () => setIsVisible(false);
 
   // Toggle text lock
   const toggleTextLock = () => {
@@ -85,7 +69,7 @@ const Overlay: React.FC = () => {
             position: "fixed",
             top: 0,
             right: 0,
-            width: "500px",
+            width: "min(500px, 100vw)",
             height: "100vh",
             backgroundColor: "#ffffff",
             border: "none",

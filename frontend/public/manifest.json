@@ -2,7 +2,7 @@
     "name": "Yomitomo",
     "version": "1.0.0",
     "manifest_version": 3,
-    "description": "Highlight text on a webpage to translate it or ask language questions in a sidebar.",
+    "description": "Highlight text on a webpage to translate it or ask language questions and create Anki notes.",
     "action": {
         "default_title": "Yomitomo",
         "default_popup": "src/popup/index.html"
@@ -38,7 +38,8 @@
     "host_permissions": [
         "https://*/*",
         "http://*/*",
-        "http://127.0.0.1:5000/*"
+        "http://127.0.0.1:5000/*",
+        "http://127.0.0.1:8765/*"
     ],
     "web_accessible_resources": [
         {

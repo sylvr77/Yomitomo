@@ -50,6 +50,18 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     });
   }
 
+  if (message.action === "openAnkiEditor") {
+    const url = new URL(chrome.runtime.getURL("src/anki/index.html"));
+    const source = new URL(sender.tab?.url || 'about:blank');
+    url.hash = new URLSearchParams({
+      expression: String(message.expression || '').slice(0, 1000),
+      source: /^https?:$/.test(source.protocol) ? source.origin + source.pathname : ''
+    }).toString();
+    chrome.windows.create({ url: url.href, type: 'popup', width: 640, height: 820 })
+      .then(() => sendResponse({ success: true }), () => sendResponse({ success: false }));
+    return true;
+  }
+
   // Handle API requests
   if (message.action === "apiRequest") {
     fetch("http://127.0.0.1:5000/api/chat", {

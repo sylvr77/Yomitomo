@@ -12,7 +12,7 @@
     "build:frontend": "npm run build -w frontend",
     "build": "npm run build:frontend",
     "lint": "npm run lint -w frontend",
-    "test": "npm test -w backend",
+    "test": "npm test -w backend && node --experimental-strip-types --test frontend/anki.test.mjs",
     "install:all": "npm install",
     "clean": "rimraf frontend/dist"
   },

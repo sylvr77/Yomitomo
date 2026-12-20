@@ -1,12 +1,12 @@
 # Yomitomo (読み友)
 
-Yomitomo means “reading buddy” in Japanese. Highlight text on a webpage, translate it into English, or ask a question about vocabulary or grammar in a Chrome sidebar. Lock the selection to keep it while reading further. Anki flashcards and dictionary imports are planned.
+Yomitomo means “reading buddy” in Japanese. Highlight text on a webpage, translate it into English, or ask a question about vocabulary or grammar in a Chrome sidebar. Lock the selection to keep it while reading further. Create editable Anki notes from a selection or start with a blank note. Dictionary imports are planned.
 
 ![Yomitomo sidebar](frontend/src/assets/Yomitomo_Screenshot.png)
 
 ## Start developing
 
-Use Chrome, Git, and a recent Node.js LTS release with npm. Run all commands from the repository root.
+Use Chrome, Git, and Node.js 22.13+ (or a newer LTS release) with npm. Run all commands from the repository root.
 
 ```sh
 git clone https://github.com/sylvr77/Yomitomo.git
@@ -34,9 +34,20 @@ OPENAI_MODEL=gpt-4o-mini
 PORT=5000
 ```
 
-Stop any running development command, then run `npm run dev`. Check the startup message for **live OpenAI**. Live requests send your selection, question and up to five previous chat messages to OpenAI and may incur charges. Use trusted pages for development. The current overlay communicates through page-visible window messages.
+Stop any running development command, then run `npm run dev`. Check the startup message for **live OpenAI**. Live requests send your selection, question and up to five previous chat messages to OpenAI and may incur charges. Use trusted pages for development. The sidebar shares the page DOM. The Anki editor runs in a separate extension window.
 
 With a missing or blank key, `npm run dev` falls back to mock mode. Set `MOCK_AI=true` or use `npm run dev:mock` to force sample replies even with a key. Restart after changing configuration.
+
+## Create Anki notes
+
+1. Open Anki Desktop with [AnkiConnect](https://ankiweb.net/shared/info/2055492159) installed. The editor expects the local v6 API at `http://127.0.0.1:8765` without an API key. Open the intended profile first.
+2. Select a word in a webpage and click **+ Anki note** in the sidebar. The editor prefills the first 1,000 characters and the source URL without query parameters or a fragment. For a blank draft, click **New Anki note** in the extension popup.
+3. Choose a deck and text note type. Basic maps Expression to Front and Combined answer to Back. The combined answer includes reading, meaning, part of speech, example, translation and source, skipping empty values. Clear the source to omit it. Cloze and Image Occlusion are unsupported.
+4. Fill in fields manually, or use **Generate with AI** to replace the reading, meaning, part of speech and example fields. Only the expression goes to `POST /api/vocabulary`. Use a model supporting structured JSON output. For mock generation enter **仕方がない**.
+5. Edit the draft, separate tags with spaces, and review the text mapped to each Anki field. Choose **Leave empty** to skip a field. Chrome remembers the deck, note type, tags and per-type mapping locally.
+6. **Add to Anki** checks the note with `canAddNotes` and submits it with `addNote` only if accepted. The editor displays the note ID on success. Anki creates cards according to the chosen note type.
+
+**Mock AI still saves to your real Anki collection.** Close the editor before clicking Add to Anki if you only want to preview. Manual editing and saving work without the Express server. Use **Reconnect** after opening Anki or **Refresh** after changing decks or profiles.
 
 ## Commands
 
@@ -47,7 +58,7 @@ With a missing or blank key, `npm run dev` falls back to mock mode. Set `MOCK_AI
 | `npm run start:backend` | Run just the local Express API |
 | `npm run start:frontend` | Open the Vite UI preview, usually at http://localhost:5173/src/overlay/overlay.html |
 | `npm run build` | Type-check and build the extension once into `frontend/dist` |
-| `npm test` | Run local chat API tests using mock replies |
+| `npm test` | Run chat, vocabulary and Anki tests with simulated AI and Anki responses |
 | `npm run lint` | Lint frontend TypeScript and React code |
 
 The [popup preview](http://localhost:5173/src/popup/index.html) and sidebar preview are for layout work. Chrome messaging and chat require the unpacked extension. Watch builds skip type checking, so run `npm run build` before submitting changes.
@@ -63,7 +74,8 @@ The [popup preview](http://localhost:5173/src/popup/index.html) and sidebar prev
 
 - [frontend/src](frontend/src) contains the React popup and sidebar built with TypeScript, Tailwind CSS, Framer Motion and Vite.
 - [frontend/public](frontend/public) contains the Chrome Manifest V3 configuration, content script and background service worker.
-- [backend](backend) contains the Express chat API, language prompt and OpenAI client.
+- [backend](backend) contains the Express chat and vocabulary APIs, language prompt and OpenAI client.
+- [frontend/src/anki](frontend/src/anki) contains the editor, field mapping and AnkiConnect client. The service worker opens the editor. The editor contacts Anki directly.
 
 ## Authors
 

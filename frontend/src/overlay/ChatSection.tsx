@@ -4,26 +4,10 @@ import { motion } from 'framer-motion'; // Add AnimatePresence
 import { MdTranslate } from 'react-icons/md'; // Import translate icon
 import TranslateTooltip from '../ui/TranslateTooltip.tsx'; // Import TranslateTooltip component
 
-function requestChat(payload: object): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const requestId = crypto.getRandomValues(new Uint32Array(4)).join('-');
-    const timeout = window.setTimeout(() => {
-      window.removeEventListener('message', onReply);
-      reject(new Error('Chat timed out. Reload the extension and refresh this page.'));
-    }, 30000);
-
-    function onReply({ source, data }: MessageEvent) {
-      if (source !== window || data?.source !== 'yomitomo-content' ||
-          data.action !== 'apiResponse' || data.requestId !== requestId) return;
-      clearTimeout(timeout);
-      window.removeEventListener('message', onReply);
-      if (data.success && typeof data.data?.message === 'string') resolve(data.data.message);
-      else reject(new Error(data.error || 'Invalid reply. Restart Yomitomo and try again.'));
-    }
-
-    window.addEventListener('message', onReply);
-    window.postMessage({ source: 'yomitomo-overlay', action: 'apiRequest', requestId, data: payload }, '*');
-  });
+async function requestChat(payload: object): Promise<string> {
+  const reply = await chrome.runtime.sendMessage({ action: 'apiRequest', data: payload });
+  if (!reply?.success) throw new Error(reply?.error || 'Refresh the page to reconnect Yomitomo.');
+  return reply.data.message;
 }
 
 interface Message {
@@ -171,6 +155,19 @@ const ChatSection: React.FC<ChatSectionProps> = ({ highlightedText, messages, se
           color: "#64748b",
           marginBottom: "4px"
         }}>
+          <button
+            type="button"
+            onClick={async event => {
+              if (!event.isTrusted) return;
+              try {
+                const reply = await chrome.runtime.sendMessage({ action: 'openAnkiEditor', expression: highlightedText });
+                if (!reply?.success) throw new Error();
+              } catch {
+                setError('Unable to open the Anki editor. Reload the extension and refresh this page.');
+              }
+            }}
+            style={{ background: '#4338ca', color: 'white', fontSize: 13, padding: '6px 12px', borderRadius: 8, cursor: 'pointer', border: 0, marginRight: 12 }}
+          >+ Anki note</button>
           Selected Text
         </div>
         <div style={{

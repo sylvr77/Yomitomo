@@ -21,6 +21,7 @@ export default defineConfig({
     rollupOptions: {
       input: {
         popup: "src/popup/index.html",
+        anki: "src/anki/index.html",
         overlay: "src/overlay/overlay.html"
       },
       output: {

@@ -9,8 +9,8 @@ const { server } = await import('./server.js');
 after(() => server.close());
 if (!server.listening) await once(server, 'listening');
 
-function post(body) {
-    return fetch(`http://127.0.0.1:${server.address().port}/api/chat`, {
+function post(body, path = 'chat') {
+    return fetch(`http://127.0.0.1:${server.address().port}/api/${path}`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(body)
@@ -33,5 +33,22 @@ test('rejects empty questions and malformed conversation history', async () => {
         const response = await post(body);
         assert.equal(response.status, 400);
         assert.ok((await response.json()).message);
+    }
+});
+
+
+test('vocabulary returns a labeled sample without contacting OpenAI', async () => {
+    const response = await post({ expression: '仕方がない' }, 'vocabulary');
+    assert.equal(response.status, 200);
+    const { mock, card } = await response.json();
+    assert.equal(mock, true);
+    assert.equal(card.reading, 'しかたがない');
+    assert.ok(card.meaning && card.sentence && card.translation && card.partOfSpeech);
+});
+
+test('vocabulary rejects empty and excessively long selections', async () => {
+    for (const expression of ['', 'a'.repeat(1001)]) {
+        const response = await post({ expression }, 'vocabulary');
+        assert.equal(response.status, 400);
     }
 });

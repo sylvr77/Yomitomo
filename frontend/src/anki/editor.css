@@ -1,0 +1,30 @@
+* { box-sizing: border-box }
+body { margin: 0; font: 14px/1.45 system-ui, sans-serif; background: #f5f6fb; color: #202942 }
+#root { min-height: 100vh; display: flex; flex-direction: column }
+header, footer, .line { display: flex; align-items: center; justify-content: space-between; gap: 12px }
+header, footer { background: white; padding: 14px 22px; border-bottom: 1px solid #e1e5ef }
+footer { position: sticky; bottom: 0; border-top: 1px solid #dbe0ed; color: #465770; font-size: 13px }
+small { color: #5543ce; font-weight: 750; letter-spacing: .16em }
+h1, h2 { margin: 0; font-size: 21px; letter-spacing: -.03em }
+h2 { font-size: 16px }
+main { flex: 1; width: min(100%, 780px); margin: auto; padding: 16px }
+fieldset { padding: 0; margin: 0; border: 0; min-width: 0 }
+section { background: white; border: 1px solid #e2e6ef; padding: 16px; border-radius: 14px }
+section + section { margin-top: 12px }
+.pair, .row { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px }
+.wide { grid-column: 1/-1 }
+.line { margin-bottom: 14px }
+.row { grid-template-columns: minmax(130px,38%) 1fr; margin-top: 14px; align-items: center }
+.preview { white-space: pre-wrap; overflow-wrap: anywhere; min-width: 0; padding: 10px; background: #f5f7fb; border-radius: 8px }
+label { display: grid; min-width: 0; gap: 5px; font-size: 12px; color: #53617b; font-weight: 600 }
+input, textarea, select, button { font: 14px/1.45 system-ui; color: #202942; background: white; border: 1px solid #ccd5e4; padding: 8px 10px; border-radius: 8px; width: 100%; min-width: 0 }
+textarea { resize: vertical }
+:focus-visible { outline: 2px solid #7567ec; outline-offset: 1px }
+button { width: auto; flex-shrink: 0; cursor: pointer; font-weight: 600; font-size: 13px; color: #5040bc }
+button:hover { background: #f4f3ff }
+button.primary { background: #5141cc; color: white; border: 0; padding: 11px 18px }
+button:disabled { cursor: default; opacity: .55 }
+i { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #acb6c7; margin-right: 6px }
+.online { background: #159478 }
+.error { color: #af303b }
+@media (max-width: 440px) { .pair, .row { grid-template-columns: 1fr } header, footer { flex-wrap: wrap } }
