@@ -4,6 +4,28 @@ import { motion } from 'framer-motion'; // Add AnimatePresence
 import { MdTranslate } from 'react-icons/md'; // Import translate icon
 import TranslateTooltip from '../ui/TranslateTooltip.tsx'; // Import TranslateTooltip component
 
+function requestChat(payload: object): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const requestId = crypto.getRandomValues(new Uint32Array(4)).join('-');
+    const timeout = window.setTimeout(() => {
+      window.removeEventListener('message', onReply);
+      reject(new Error('Chat timed out. Reload the extension and refresh this page.'));
+    }, 30000);
+
+    function onReply({ source, data }: MessageEvent) {
+      if (source !== window || data?.source !== 'yomitomo-content' ||
+          data.action !== 'apiResponse' || data.requestId !== requestId) return;
+      clearTimeout(timeout);
+      window.removeEventListener('message', onReply);
+      if (data.success && typeof data.data?.message === 'string') resolve(data.data.message);
+      else reject(new Error(data.error || 'Invalid reply. Restart Yomitomo and try again.'));
+    }
+
+    window.addEventListener('message', onReply);
+    window.postMessage({ source: 'yomitomo-overlay', action: 'apiRequest', requestId, data: payload }, '*');
+  });
+}
+
 interface Message {
   text: string;
   sender: 'user' | 'bot'; 
@@ -41,170 +63,34 @@ const ChatSection: React.FC<ChatSectionProps> = ({ highlightedText, messages, se
     textarea.style.height = `${newHeight}px`;
   }, [inputText]);
 
-  const handleSendMessage = async () => {
-    if (inputText.trim() === '' || isLoading) return;
-    
-    // Add user message
-    const newUserMessage: Message = {
-      text: inputText,
-      sender: 'user',
-      timestamp: new Date()
-    };
-    
-    setMessages([...messages, newUserMessage]);
-    setInputText('');
+  const [error, setError] = useState('');
+
+  const send = async (translate: boolean) => {
+    if (isLoading || !(translate ? highlightedText : inputText).trim()) return;
+    const preview = highlightedText.slice(0, 100) + (highlightedText.length > 100 ? '...' : '');
+    const text = translate ? `Translate this text: "${preview}"` : inputText;
+    setMessages(prev => [...prev, { text, sender: 'user', timestamp: new Date() }]);
+    if (!translate) setInputText('');
     setIsLoading(true);
-    
-    try{
-      // Instead of using chrome.runtime.sendMessage, we'll use window.postMessage
-      // to communicate with the content script
-      window.postMessage({
-        source: "yomitomo-overlay",
-        action: "apiRequest",
-        data: {
-          message: inputText,
-          previousMessages: messages.map((msg) => ({
-            sender: msg.sender,
-            message: msg.text,
-          })),
-          highlightedText,
-        }
-      }, "*");
-      
-      // Create a promise that will be resolved when we get a response
-      const responsePromise = new Promise((resolve, reject) => {
-        const handleResponse = (event: any) => {
-          // Only accept messages from the same window
-          if (event.source !== window) return;
-          
-          const data = event.data;
-          if (typeof data === 'object' && data.source === 'yomitomo-content' && data.action === 'apiResponse') {
-            window.removeEventListener('message', handleResponse);
-            
-            if (data.success) {
-              resolve(data.data);
-            } else {
-              reject(new Error(data.error || "Failed to get AI response"));
-            }
-          }
-        };
-        
-        window.addEventListener('message', handleResponse);
-        
-        // Set a timeout to reject the promise if we don't get a response
-        setTimeout(() => {
-          window.removeEventListener('message', handleResponse);
-          reject(new Error("API request timed out"));
-        }, 30000); // 30 seconds timeout
+    setError('');
+
+    try {
+      const reply = await requestChat({
+        message: translate ? 'Please translate the highlighted text to English' : inputText,
+        previousMessages: messages.slice(-5).map(msg => ({ sender: msg.sender, message: msg.text })),
+        highlightedText,
+        isTranslationRequest: translate,
       });
-      
-      // Wait for the response
-      const responseData = await responsePromise as { message: string };
-      
-      const botMessage: Message = {
-        text: responseData.message,
-        sender: 'bot',
-        timestamp: new Date()
-      };
-      
-      setMessages((prev) => [...prev, botMessage]);
-    } catch (error) {
-      console.log("Error getting AI response:", error);
-      
-      // Add an error message to the chat
-      const errorMessage: Message = {
-        text: 'Sorry, something went wrong. Please try again later.',
-        sender: 'bot',
-        timestamp: new Date(),
-      };
-      
-      setMessages((prev) => [...prev, errorMessage]);
+      setMessages(prev => [...prev, { text: reply, sender: 'bot', timestamp: new Date() }]);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Chat request failed.');
     } finally {
       setIsLoading(false);
     }
   };
 
-  const handleQuickTranslate = async () => {
-    if (!highlightedText.trim() || isLoading) return;
-    
-    // Add user message showing translate request
-    const translatePrompt: Message = {
-      text: `Translate this text: "${highlightedText.substring(0, 100)}${highlightedText.length > 100 ? '...' : ''}"`,
-      sender: 'user',
-      timestamp: new Date()
-    };
-    
-    setMessages([...messages, translatePrompt]);
-    setIsLoading(true);
-    
-    try {
-      // Send message for translation using the same communication channel
-      window.postMessage({
-        source: "yomitomo-overlay",
-        action: "apiRequest",
-        data: {
-          message: "Please translate the highlighted text to English",
-          previousMessages: messages.map((msg) => ({
-            sender: msg.sender,
-            message: msg.text,
-          })),
-          highlightedText,
-          isTranslationRequest: true, // Flag to indicate this is a translation request
-        }
-      }, "*");
-      
-      // Create a promise that will be resolved when we get a response
-      const responsePromise = new Promise((resolve, reject) => {
-        const handleResponse = (event: any) => {
-          // Only accept messages from the same window
-          if (event.source !== window) return;
-          
-          const data = event.data;
-          if (typeof data === 'object' && data.source === 'yomitomo-content' && data.action === 'apiResponse') {
-            window.removeEventListener('message', handleResponse);
-            
-            if (data.success) {
-              resolve(data.data);
-            } else {
-              reject(new Error(data.error || "Failed to get translation"));
-            }
-          }
-        };
-        
-        window.addEventListener('message', handleResponse);
-        
-        // Set a timeout to reject the promise if we don't get a response
-        setTimeout(() => {
-          window.removeEventListener('message', handleResponse);
-          reject(new Error("Translation request timed out"));
-        }, 30000); // 30 seconds timeout
-      });
-      
-      // Wait for the response
-      const responseData = await responsePromise as { message: string };
-      
-      const botMessage: Message = {
-        text: responseData.message,
-        sender: 'bot',
-        timestamp: new Date()
-      };
-      
-      setMessages((prev) => [...prev, botMessage]);
-    } catch (error) {
-      console.log("Error getting translation:", error);
-      
-      // Add an error message to the chat
-      const errorMessage: Message = {
-        text: 'Sorry, I could not translate the text. Please try again later.',
-        sender: 'bot',
-        timestamp: new Date(),
-      };
-      
-      setMessages((prev) => [...prev, errorMessage]);
-    } finally {
-      setIsLoading(false);
-    }
-  };
+  const handleSendMessage = () => send(false);
+  const handleQuickTranslate = () => send(true);
 
   const handleKeyPress = (e: React.KeyboardEvent) => {
     if (e.key === 'Enter' && !e.shiftKey) {
@@ -336,6 +222,7 @@ const ChatSection: React.FC<ChatSectionProps> = ({ highlightedText, messages, se
         ))}
         
         {/* Show typing indicator when loading */}
+        {error && <p role="alert" style={{ color: "#b91c1c" }}>{error}</p>}
         {isLoading && <TypingIndicator />}
         
         <div ref={messagesEndRef} />

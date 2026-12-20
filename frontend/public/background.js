@@ -52,22 +52,25 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
 
   // Handle API requests
   if (message.action === "apiRequest") {
-    fetch("http://localhost:5000/api/chat", {
+    fetch("http://127.0.0.1:5000/api/chat", {
       method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify(message.data)
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(message.data),
+      signal: AbortSignal.timeout(25000)
     })
-    .then(response => response.json())
-    .then(data => {
+    .then(async response => {
+      const data = await response.json().catch(() => null);
+      if (!response.ok || typeof data?.message !== "string") {
+        sendResponse({ success: false, error: data?.message || "Unexpected response from the Yomitomo server." });
+        return;
+      }
       sendResponse({ success: true, data });
     })
     .catch(error => {
-      console.error("API request error:", error);
-      sendResponse({ success: false, error: error.message });
+      sendResponse({ success: false, error: error.name === "TimeoutError"
+        ? "Yomitomo timed out. Try a shorter selection."
+        : "Cannot reach Yomitomo on port 5000. Start npm run dev in the project folder." });
     });
-    
     return true; // Indicates we will send a response asynchronously
   }
 

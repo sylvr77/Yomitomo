@@ -12,32 +12,22 @@ if (!window.hasOwnProperty("yomitomoListenerAdded")) {
     const data = event.data;
 
     // Handle API requests from the overlay
-    if (typeof data === 'object' && data.source === 'yomitomo-overlay' && data.action === 'apiRequest') {
-      // Forward the request to the background script
-      chrome.runtime.sendMessage(
-        { action: "apiRequest", data: data.data },
-        (response) => {
-          if (chrome.runtime.lastError) {
-            // Send error response back to overlay
-            window.postMessage({
-              source: 'yomitomo-content',
-              action: 'apiResponse',
-              success: false,
-              error: chrome.runtime.lastError.message
-            }, "*");
-          } else {
-            // Send success response back to overlay
-            window.postMessage({
-              source: 'yomitomo-content',
-              action: 'apiResponse',
-              success: true,
-              data: response.data
-            }, "*");
-          }
-        }
-      );
+    if (data?.source === 'yomitomo-overlay' && data.action === 'apiRequest') {
+      const reply = response => window.postMessage({
+        source: 'yomitomo-content',
+        action: 'apiResponse',
+        requestId: data.requestId,
+        success: response?.success === true,
+        data: response?.data,
+        error: response?.error || 'Extension disconnected. Refresh this page.',
+      }, '*');
+      try {
+        chrome.runtime.sendMessage({ action: 'apiRequest', data: data.data }).then(reply, () => reply());
+      } catch {
+        reply();
+      }
     }
-    
+
     if (event.data === "closeOverlayFromInside" && window.yomitomoOverlayInitialized) {
       // Update the state tracking
       window.yomitomoOverlayVisible = false;
@@ -79,13 +69,9 @@ if (!window.hasOwnProperty("yomitomoListenerAdded")) {
 
 // Listen for text selection (highlighting)
 document.addEventListener("mouseup", function () {
-  let selectedText = window.getSelection().toString().trim();
-
-  console.log( "Selected text:", selectedText); // Log the selected text for debugging
+  const selectedText = window.getSelection()?.toString().trim() || "";
 
   if (selectedText.length > 0) {
     window.postMessage({ action: "highlightedText", highlightedText: selectedText }, "*");
-    console.log("Stored Highlighted Text via postMessage:", selectedText);
   }
-  
 });

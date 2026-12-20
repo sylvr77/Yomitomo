@@ -6,7 +6,15 @@ import tailwindcss from '@tailwindcss/vite'
 export default defineConfig({
   plugins: [
     react(),
-    tailwindcss()
+    tailwindcss(),
+    {
+      name: 'watch-extension-files',
+      buildStart() {
+        for (const file of ['manifest.json', 'background.js', 'contentScript.js']) {
+          this.addWatchFile('public/' + file)
+        }
+      }
+    }
   ],
   build: {
     outDir: "dist",

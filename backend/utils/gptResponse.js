@@ -1,45 +1,29 @@
 import openai from '../openai.js';
 import { META_PROMPT } from './constants.js';
 
-// define a function that waits for the OpenAI's GPT response
-const waitingForAIResponse = async (message, previousMessages = [], highlightedText = "") => {
-    try {
-        // Only include last 5 messages for context to reduce tokens
-        const recentMessages = previousMessages.slice(-5);
+export async function waitingForAIResponse({
+    message, previousMessages, highlightedText = '', isTranslationRequest
+}) {
+    if (!openai) {
+        return isTranslationRequest
+            ? '[Mock translation] 仕方がない — It can’t be helped.'
+            : '[Mock explanation] 仕方がない (しかたがない) expresses acceptance of something beyond your control. Example: 雨だから仕方がない。';
+    }
 
-        const formattedMessages = [
+    const response = await openai.chat.completions.create({
+        model: process.env.OPENAI_MODEL || 'gpt-4o-mini',
+        messages: [
             { role: 'system', content: META_PROMPT },
-            ...recentMessages.map((msg) => ({
+            ...previousMessages.slice(-5).map(msg => ({
                 role: msg.sender === 'user' ? 'user' : 'assistant',
                 content: msg.message,
             })),
-            {
-                role: 'system',
-                content: META_PROMPT
-            },
-            { role: 'user', content: `Here is the highlighted text: ${highlightedText}. Here is the input: ${message}.` },
-        ];
-
-        const response = await openai.chat.completions.create({
-            model: 'gpt-4o-mini',
-            messages: formattedMessages,
-            temperature: 0.7,
-            presence_penalty: 0.1,
-        });
-
-        return {
-            sender: 'bot',
-            message: response.choices[0].message.content,
-            timestamp: Date.now(),
-        };
-    } catch (error) {
-        console.error('AI response error:', error);
-        return {
-            sender: 'bot',
-            message: 'Sorry, I am unable to respond at the moment.',
-            timestamp: Date.now(),
-        };
-    }
-};
-
-export { waitingForAIResponse };
+            { role: 'user', content: `Highlighted text: ${highlightedText}\nQuestion: ${message}` },
+        ],
+        temperature: 0.7,
+        presence_penalty: 0.1,
+    });
+    const text = response.choices[0]?.message?.content;
+    if (!text?.trim()) throw new Error('Empty AI response');
+    return text;
+}

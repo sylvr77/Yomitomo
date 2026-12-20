@@ -16,7 +16,7 @@ function Popup() {
     },
   };
 
-  const [language, setLanguage] = useState<String>("EN");
+  const [language, setLanguage] = useState<'EN' | 'JP'>("EN");
 
   const openOverlay = () => {
     // Send a message to the active tab to trigger the overlay injection

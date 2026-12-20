@@ -1,10 +1,8 @@
-import dotenv from 'dotenv';
+import 'dotenv/config';
 import OpenAI from 'openai';
 
-// Set up dotenv and OpenAI API key
-dotenv.config();
-const openai = new OpenAI({
-    apiKey: process.env.OPENAI_API_KEY,
-});
+const apiKey = process.env.OPENAI_API_KEY?.trim();
+export const mockAI = process.argv.includes('--mock') ||
+    (process.env.MOCK_AI?.toLowerCase() === 'true') || !apiKey;
 
-export default openai;
+export default mockAI ? null : new OpenAI({ apiKey, timeout: 20000, maxRetries: 0 });

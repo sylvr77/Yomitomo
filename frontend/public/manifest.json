@@ -2,7 +2,7 @@
     "name": "Yomitomo",
     "version": "1.0.0",
     "manifest_version": 3,
-    "description": "A Google Chrome extension with direct ChatGPT integration and user-installed dictionaries to allow for seamless, contextual lookups of unknown words and grammar concepts in the user’s target foreign language with user-customizable flashcard generation for the app Anki",
+    "description": "Highlight text on a webpage to translate it or ask language questions in a sidebar.",
     "action": {
         "default_title": "Yomitomo",
         "default_popup": "src/popup/index.html"
@@ -38,7 +38,7 @@
     "host_permissions": [
         "https://*/*",
         "http://*/*",
-        "http://localhost:5000/*"
+        "http://127.0.0.1:5000/*"
     ],
     "web_accessible_resources": [
         {
