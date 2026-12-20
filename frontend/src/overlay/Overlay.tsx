@@ -1,3 +1,7 @@
+import { useDictionary } from '../dictionary/useDictionary'
+import { DictionarySettings } from '../dictionary/DictionarySettings'
+import { DictionaryChoices } from '../dictionary/DictionaryChoices'
+import { sources } from '../dictionary/engine'
 import { LanguageSettings } from '../LanguageSettings'
 import { defaults, languages, languageName, source, speechLanguage, selectVoice, type Preferences, type Source } from '../languages'
 import { readProfile, type Profile } from '../anki/profile'
@@ -25,6 +29,7 @@ export default function Overlay() {
   const [dirty, setDirty] = useState(false)
   const [lookup, setLookup] = useState<{ selection: typeof selection, entry: Entry }>()
   const [pending, setPending] = useState('')
+  const [editingText, setEditingText] = useState(false)
   const [notice, setNotice] = useState('')
   const [error, setError] = useState('')
   const [includeDefault, setIncludeDefault] = useState(true)
@@ -39,9 +44,23 @@ export default function Overlay() {
     })
   }, [])
   const { recent, dark } = prefs
-  const entry = lookup?.selection === selection ? lookup.entry : undefined
-  const draft = useMemo(() => entry?.draft ?? { ...emptyDraft, ...selection, sentence: context ? selection.sentence : '' }, [entry, selection, context])
-  const text = selection.expression
+  const dictionary = useDictionary(selection, preferences.learning)
+  const { selected, current, meaning } = dictionary
+  const ai = lookup?.selection === selection ? lookup.entry : undefined
+  const local = useMemo(() => {
+    if (!selected) return
+    const reading = preferences.reading === 'none' ? '' : preferences.reading === 'ipa' ? selected.ipa :
+      preferences.reading === 'hangul' && selected.language === 'ko' ? selected.head : selected.reading
+    const draft = {
+      ...emptyDraft, expression: selected.surface, sentence: context ? selection.sentence : '',
+      source: selection.source, meaning, partOfSpeech: selected.pos, reading
+    }
+    return { draft, language: selected.language, mock: false }
+  }, [selected, selection, context, preferences.reading, meaning])
+  const entry = ai ?? local
+  const draft = useMemo(() => entry?.draft ?? { ...emptyDraft, expression: current?.matches[0]?.surface || selection.expression, source: selection.source,
+    sentence: context ? selection.sentence : '' }, [entry, selection, context, current])
+  const text = draft.expression
   const language = entry?.language ?? preferences.learning
   const voice = speechLanguage(preferences, language, text)
   const sample = language === 'auto' ? '仕方がない' : languages[language].sample
@@ -75,7 +94,13 @@ export default function Overlay() {
     chrome.storage.onChanged.addListener(load)
     return () => chrome.storage.onChanged.removeListener(load)
   }, [])
-  useEffect(() => { setNotice(''); setError(''); setContext(includeDefault) }, [selection, includeDefault])
+  useEffect(() => { setNotice(''); setError('') }, [selection, selected])
+  useEffect(() => { setContext(includeDefault) }, [selection, includeDefault])
+
+  function chooseWord(word: string) {
+    setEditingText(false)
+    setSelection({ expression: word, sentence: selection.sentence || selection.expression, source: selection.source })
+  }
 
   function edit(replace = false) {
     if (!editing || replace || (!dirty && editing.draft !== draft)) {
@@ -96,7 +121,7 @@ export default function Overlay() {
         await quickAdd(draft, ankiDeck, ankiModel, language)
         setNotice(`Added ${draft.expression} to ${ankiDeck}.`)
       } else {
-        setLookup({ selection, entry: await generateVocabulary(draft, preferences) })
+        setLookup({ selection, entry: await generateVocabulary({ ...draft, expression: text }, { ...preferences, learning: language }) })
       }
     } catch (e) { setError((e as Error).message) }
     finally { setPending('') }
@@ -149,6 +174,7 @@ export default function Overlay() {
         setLookup(undefined)
         chrome.storage?.local.set({ context: e.target.checked })
       }} /> Include page sentence by default</label>
+      <DictionarySettings imports={dictionary.imports} />
       <button disabled={!recent?.length} onClick={() => chrome.storage.local.remove('recent')}>Clear recent list</button>
     </div>}
     <nav>{(Object.keys(tabs) as Tab[]).map(name => {
@@ -158,38 +184,55 @@ export default function Overlay() {
     })}</nav>
     {tab !== 'Anki' && <div className="selection">
       <div className="between"><button className="languageBadge" title="Language settings" onClick={() => setSettings(!settings)}>
-          {entry && preferences.learning === 'auto' ? (language === 'auto' ? 'Language uncertain' : 'Detected · ' + languageName(language)) : languageName(language)}
+          {local && !ai ? languageName(language) : entry && preferences.learning === 'auto' ? (language === 'auto' ? 'Language uncertain' : 'Detected · ' + languageName(language)) : languageName(language)}
         </button>
         <button className="pin" aria-pressed={locked} onClick={() => setLocked(!locked)}>
           {locked ? <FiLock /> : <FiUnlock />}{locked ? 'Locked' : 'Lock selection'}</button></div>
       <div className="term">
-        {entry && furigana && draft.reading && draft.reading !== text ? <ruby dir="auto" lang={language === 'auto' ? undefined : language}>{text}<rt>{draft.reading}</rt></ruby> :
-          <textarea dir="auto" aria-label="Expression" rows={text.length > 17 ? 2 : 1} value={text} maxLength={1000}
+        {entry && !editingText && furigana && draft.reading && draft.reading !== text && (!selected || ai || selected.head === text) ? <ruby dir="auto" lang={language === 'auto' ? undefined : language}>{text}<rt>{draft.reading}</rt></ruby> :
+          <textarea dir="auto" aria-label="Expression" rows={text.length > 17 ? 2 : 1} value={text} maxLength={1000} onFocus={() => setEditingText(true)} onBlur={() => setEditingText(false)}
             onChange={e => setSelection({ ...blank, expression: e.target.value })} placeholder="Select or type a word" />}
-        {entry && <button className="icon" onClick={() => setLookup(undefined)}>Edit</button>}
+        {entry && <button className="icon" onClick={() => { setLookup(undefined); setEditingText(true); requestAnimationFrame(() => document.querySelector<HTMLTextAreaElement>('.term textarea')?.focus()) }}>Edit</button>}
         <button className="icon" aria-label={voice === 'auto' ? 'Listen' : 'Listen in ' + languageName(voice)} disabled={!text} onClick={speak}><FiVolume2 /></button>
       </div>
     </div>}
     {tab === 'Lookup' && <div className="lookup scroll">
       {selection.sentence && <div className="passage">
-        <label><input type="checkbox" checked={context} disabled={!!pending} onChange={e => {setContext(e.target.checked); setLookup(undefined)}} />Include page sentence in lookup</label>
+        <label><input type="checkbox" checked={context} disabled={!!pending} onChange={e => {setContext(e.target.checked); setLookup(undefined)}} />Include sentence in AI and Anki</label>
         <p dir="auto" lang={language === 'auto' ? undefined : language}>{selection.sentence}</p>
       </div>}
+      {dictionary.available && !ai && <DictionaryChoices dictionary={dictionary} chooseWord={chooseWord} />}
       {entry ? <>
         <section className="meaning">
           <div className="between"><small>MEANING</small><span className="badge">{draft.partOfSpeech}</span></div>
+          {selected && !ai && <div className="dictionaryMeta">
+            <span>{selected.custom ? 'Personal list' : sources[selected.language]} · Offline{!selected.custom && ' · English'}</span>
+            {selected.head !== text && <strong>{selected.head} {draft.reading}</strong>}
+            {selected.head === text && !furigana && draft.reading && <strong>{draft.reading}</strong>}
+          </div>}
           <h1 dir="auto">{draft.meaning}</h1>
-          <hr /><small>{context && selection.sentence ? 'IN CONTEXT' : 'EXAMPLE'}</small>
-          <p dir="auto" lang={language === 'auto' ? undefined : language}>{draft.sentence}</p><p dir="auto">{draft.translation}</p>
+          {selected && !ai && !selected.custom && selected.meaning.includes('; ') &&
+            <label className="senses">Meaning for Anki
+              <select value={meaning} onChange={e => dictionary.setGloss({ record: selected, value: e.target.value })}>
+                <option value={selected.meaning}>All meanings</option>
+                {selected.meaning.split('; ').map((gloss,i) => <option key={i}>{gloss}</option>)}
+              </select>
+            </label>}
+          {draft.sentence && <><hr /><small>{context && selection.sentence ? 'IN CONTEXT' : 'EXAMPLE'}</small>
+          <p dir="auto" lang={language === 'auto' ? undefined : language}>{draft.sentence}</p><p dir="auto">{draft.translation}</p></>}
+          {selected && !ai && !selected.custom && <a className="credit" href="/dictionaries/sources.html" target="_blank" rel="noreferrer">Sources &amp; licenses ↗</a>}
         </section>
+        {selected && !ai && selected.head !== text && <button className="full" onClick={() => chooseWord(selected.head)}>Look up {selected.head}</button>}
+        {local && !ai && <button className="full" disabled={!!pending} onClick={() => run(false)}>Explain with AI</button>}
+        {ai && local && <button className="full" disabled={!!pending} onClick={() => setLookup(undefined)}>Back to dictionary</button>}
         {entry.mock && <p>English mock sample · Saving writes to real Anki.</p>}
         <button className="primary full" disabled={!!pending} onClick={() => edit(true)}>Review in Anki <FiArrowRight /></button>
         {ankiDeck && ankiModel && <button className="full" disabled={!!pending || !!notice} onClick={() => run(true)}>
           <FiPlus />Quick add to {ankiDeck} · {ankiModel}</button>}
       </> : <>
-        <button className="primary full" disabled={!!pending || !text.trim()} onClick={() => run(false)}>Look up <FiArrowRight /></button>
+        <button className="primary full" disabled={!!pending || !text.trim() || (dictionary.available && !current)} onClick={() => run(false)}>{dictionary.available ? 'Use AI lookup' : 'Look up'} <FiArrowRight /></button>
         {!text && <div className="intro"><div className="glyph">{language === 'auto' || language === 'ja' ? 'あ' : languages[language].name[0]}</div>
-          <h2>Start with a word</h2><p>Highlight text on the page or type above. Look it up, ask a question, then save it to Anki.</p>
+          <h2>Start with a word</h2><p>Highlight text or hold Shift and hover. Japanese, Mandarin and Korean lookups work offline.</p>
           {sample && <button onClick={() => setSelection({ ...blank, expression: sample })}>Try {sample}</button>}</div>}
         {!!text && <button className="full" onClick={() => edit(true)}>Create note manually</button>}
       </>}

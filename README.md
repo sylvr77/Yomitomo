@@ -1,6 +1,6 @@
 # Yomitomo (読み友)
 
-Yomitomo means “reading buddy” in Japanese. Highlight text on a webpage, translate it into English, or ask a question about vocabulary or grammar in a Chrome sidebar. Lock the selection to keep it while reading further. Create editable Anki notes from a selection or start with a blank note. Dictionary imports are planned.
+Yomitomo means “reading buddy” in Japanese. Highlight text on a webpage, translate it into English, or ask a question about vocabulary or grammar in a Chrome sidebar. Lock the selection to keep it while reading further. Create editable Anki notes from a selection or start with a blank note. Japanese, Mandarin and Korean dictionaries ship with the extension.
 
 ![Yomitomo sidebar](frontend/src/assets/Yomitomo_Screenshot.png)
 
@@ -24,6 +24,33 @@ The single root lockfile covers both npm workspaces. If you already have the rep
 
 **After editing** React, CSS, the manifest, or extension scripts, wait for Vite to rebuild, click **Reload** on Yomitomo in `chrome://extensions/`, then refresh the webpage. Backend code changes restart the API automatically. Stop development with Ctrl+C.
 
+## Offline lookup
+
+Run `npm ci` and `npm run build` once, then load `frontend/dist` as described above. No API key, running server, or dictionary download is needed for local definitions.
+
+Open Lookup and select text, type in the expression box, or hold **Shift** while hovering over a word in an ordinary webpage. The side panel searches automatically. Lock a selection to pause page tracking.
+
+| Language | Try | Coverage |
+| --- | --- | --- |
+| Japanese | 食べました | JMdict spellings, kana, common conjugations and dictionary forms |
+| Mandarin | 学习 or 學習 | CC-CEDICT simplified and traditional spellings with tone-marked Pinyin |
+| Korean | 먹었어요 | English Wiktionary Hangul entries, conjugated aliases, common particles, romanization and available IPA |
+
+- If a term such as 学生 appears in both Japanese and Mandarin, choose the language or set it in Settings. When a whole passage has no match, click a suggested word. Splitting uses longest dictionary matches and browser word boundaries. It considers up to 160 characters and 40 tokens. Conjugation and segmentation are approximate.
+- Choose a dictionary entry and optionally a single meaning for Anki. The draft preserves the selected spelling and page context. The displayed reading for inflected forms belongs to the headword. Use **Look up** followed by that headword to switch to the base form.
+- Bundled definitions are in English. **Explain with AI** and **Use AI lookup** are explicit requests for the configured backend. They send the expression and included sentence. No automatic AI request occurs on a miss. **Back to dictionary** restores the local result.
+- **Settings → Offline dictionaries** accepts one local UTF-8 TSV file per language, each up to 1 MiB. Use one line per term with tab-separated word, reading, definition and optional part of speech. Leave the reading column empty if unknown. Skip a line with a leading `#`. Importing replaces the personal list for that language. Personal matches appear first and can be removed without changing bundled files.
+
+### Dictionary maintenance
+
+See [credits and data licenses](frontend/public/dictionaries/sources.html). The bundled indexes use CC BY-SA 4.0. Data licensing is separate from the code license. The extension loads compressed files on demand and decompresses individual blocks in memory. These assets add about 25 MB.
+
+To regenerate with `npm run dictionaries -- PATH_TO_INPUT_FOLDER`, supply the following inputs in a separate directory. The maintenance command is optional. Rebuild and reload Chrome after regeneration.
+
+- `jmdict-eng-3.6.2.json` extracted from the [JMdict Simplified English release](https://github.com/scriptin/jmdict-simplified/releases/tag/3.6.2%2B20261215195728).
+- `zh.gz` from the [MDBG CC-CEDICT UTF-8 gzip download](https://www.mdbg.net/chinese/dictionary?page=cc-cedict).
+- `ko.jsonl` from [Kaikki Korean](https://kaikki.org/dictionary/Korean/), the English Wiktionary postprocessed export. This upstream format is deprecated. Verify it and update the credits before refreshing dictionary data.
+
 ## Use live AI
 
 Create `backend/.env` from [backend/.env.example](backend/.env.example) if it does not already exist. Keep your key in that ignored file. Never put it in the frontend or commit it.
@@ -43,7 +70,7 @@ With a missing or blank key, `npm run dev` falls back to mock mode. Set `MOCK_AI
 Click the gear or the language badge above the selection. The settings apply to learning content. Popup interface language is separate.
 
 - **Learning language** defaults to Auto-detect. Live lookup uses the expression and optional context. Choose a language explicitly for short or ambiguous selections. See [languages.json](languages.json) for the 26 presets.
-- **Explanations** sets the language of definitions, part-of-speech labels and chat answers. **Translations** sets the destination for example sentences and the Chat translation button. Both default to English. Live AI is required for arbitrary words and output languages.
+- **Explanations** sets the language of definitions, part-of-speech labels and chat answers. **Translations** sets the destination for example sentences and the Chat translation button. Both default to English. Use live AI for customized output languages and vocabulary outside local dictionary coverage.
 - **Reading system** defaults to Japanese kana, Mandarin Pinyin, Cantonese Jyutping, Korean Revised Romanization and IPA elsewhere. Choose IPA or None explicitly, or Hangul when learning Korean.
 - **Pronunciation** matches the learning language or uses a chosen voice language. Before lookup Chrome can sometimes identify the selection locally. If it cannot, run Lookup first or choose a language manually.
 - **Anki** remembers each language's deck, note type, tags and per-type field mappings in Chrome. Earlier global preferences are used for Japanese only. Pick a deck in the editor before using Quick add. If detection is inconclusive, Quick add stays hidden. Confirm the language and destination in the editor. Yomitomo never creates a deck automatically.
@@ -52,7 +79,7 @@ Click the gear or the language badge above the selection. The settings apply to 
 
 Click **Open Yomitomo** or press Ctrl+Shift+K. Drag the Chrome panel edge to resize it. Lock a selection to keep it across tabs. The sun/moon button toggles dark mode. Settings controls readings, sentence capture and local history.
 
-- **Lookup** accepts highlighted or typed text. It captures up to 1,000 characters of the expression and tries to find the surrounding sentence in the same text block. Review the context checkbox before choosing **Look up**. This sends the expression and included sentence to the backend. The speaker uses browser speech synthesis with available voices, preferring a matching local voice.
+- **Lookup** accepts highlighted or typed text. It captures up to 1,000 characters of the expression and tries to find the surrounding sentence in the same text block. Review the context checkbox before requesting an AI lookup. Local lookups run inside the extension. The speaker uses browser speech synthesis with available voices, preferring a matching local voice.
 - **Chat** uses the selection for questions or one-click translation. Clear the conversation to reset history. Switching sidebar tabs preserves chat and edited drafts while the panel stays open.
 - **Anki** opens the embedded editor. Use **Review in Anki** to transfer a lookup or **Open window** for the standalone editor. The popup also creates blank notes. **Quick add** saves directly using remembered preferences and duplicate checks. The ten most recent successfully saved expressions, deck names and IDs are stored locally. Clearing this list leaves Anki intact.
 
@@ -76,7 +103,7 @@ Click **Open Yomitomo** or press Ctrl+Shift+K. Drag the Chrome panel edge to res
 | `npm run start:backend` | Run just the local Express API |
 | `npm run start:frontend` | Open the Vite UI preview, usually at http://localhost:5173/src/overlay/overlay.html |
 | `npm run build` | Type-check and build the extension once into `frontend/dist` |
-| `npm test` | Run chat, vocabulary and Anki tests with simulated AI and Anki responses |
+| `npm test` | Run chat, vocabulary, offline dictionary and Anki tests with simulated AI and Anki responses |
 | `npm run lint` | Lint frontend TypeScript and React code |
 
 The [popup preview](http://localhost:5173/src/popup/index.html) and sidebar preview are for layout work. Chrome messaging and chat require the unpacked extension. Watch builds skip type checking, so run `npm run build` before submitting changes.

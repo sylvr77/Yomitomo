@@ -11,8 +11,9 @@
     "start:frontend": "npm run dev -w frontend",
     "build:frontend": "npm run build -w frontend",
     "build": "npm run build:frontend",
+    "dictionaries": "node scripts/dictionaries.mjs",
     "lint": "npm run lint -w frontend",
-    "test": "npm test -w backend && node --experimental-strip-types --test frontend/anki.test.mjs",
+    "test": "npm test -w backend && node --experimental-strip-types --test frontend/anki.test.mjs frontend/dictionary.test.mjs",
     "install:all": "npm install",
     "clean": "rimraf frontend/dist"
   },

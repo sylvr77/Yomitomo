@@ -2,7 +2,7 @@
   "name": "Yomitomo",
   "version": "1.0.0",
   "manifest_version": 3,
-  "description": "Highlight text on a webpage to translate it or ask language questions and create Anki notes.",
+  "description": "Look up Japanese, Mandarin and Korean offline, ask language questions and create Anki notes.",
   "action": {
     "default_title": "Yomitomo",
     "default_popup": "src/popup/index.html"

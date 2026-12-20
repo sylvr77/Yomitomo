@@ -92,3 +92,16 @@ kbd { padding:3px 6px; background:var(--wash); border-radius:5px }
 .reader .languages select { padding:6px; font-size:13px }
 .reader .languageBadge { border:0; color:var(--accent); background:var(--tint); padding:5px 9px; font-size:12px; flex-shrink:1 }
 .reader .settings fieldset { margin-bottom:6px; border-bottom:1px solid var(--rule) }
+
+
+.dictionaryChoices,.dictionaryMeta,.senses { margin-bottom:12px }
+.dictionaryChoices button { margin:2px; min-width:42px }
+.reader .dictionaryChoices button[aria-pressed=true] { color:var(--accent); background:var(--tint); border-color:var(--accent) }
+.dictionaryMeta { margin-top:10px; display:grid; gap:4px; color:var(--muted); font-size:12px }
+.dictionaryMeta strong { font-size:18px; color:var(--ink) }
+.dictionaryMeta + h1 { font-size:17px; font-weight:600; line-height:1.5 }
+.reader .credit,.dictionarySettings a { color:var(--accent); font-size:12px }
+.dictionarySettings label { display:grid; margin-top:10px }
+.reader .dictionarySettings input { width:100%; margin-bottom:8px }
+.reader .settings details { font-size:13px; margin-bottom:8px }
+.reader .meaning .badge:empty { display:none }

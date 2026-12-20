@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 
-export type Passage = { expression: string, sentence: string, source: string }
+export type Passage = { expression: string, sentence: string, source: string, hover?: { text: string, offset: number } }
 export const blank = { expression: '', sentence: '', source: '' }
 
 export function useSelection() {
