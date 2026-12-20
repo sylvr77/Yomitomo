@@ -52,3 +52,44 @@ test('vocabulary rejects empty and excessively long selections', async () => {
         assert.equal(response.status, 400);
     }
 });
+
+
+test('mock lookup preserves context without inventing a translation', async () => {
+    const sentence = 'それは仕方がない。';
+    const response = await post({ expression: '仕方がない', sentence }, 'vocabulary');
+    const { card } = await response.json();
+    assert.equal(card.sentence, sentence);
+    assert.equal(card.translation, '');
+});
+
+test('invalid sentence context is rejected', async () => {
+    const response = await post({ expression: '猫', sentence: 99 }, 'vocabulary');
+    assert.equal(response.status, 400);
+});
+
+
+test('detects mock languages and returns language-specific readings', async () => {
+    for (const [expression, code, reading] of [
+        ['hola', 'es', '/ˈola/'], ['你好', 'zh', 'nǐ hǎo'], ['多謝', 'yue', 'do1 ze6'],
+        ['bonjour', 'fr', '/bɔ̃.ʒuʁ/'], ['안녕하세요', 'ko', 'annyeonghaseyo']
+    ]) {
+        const data = await (await post({ expression }, 'vocabulary')).json();
+        assert.equal(data.language, code);
+        assert.equal(data.card.reading, reading);
+    }
+});
+
+test('explicit source and reading preferences affect sample generation', async () => {
+    const body = { expression: '안녕하세요', languages: { learning: 'ko', reading: 'hangul' } };
+    assert.equal((await (await post(body, 'vocabulary')).json()).card.reading, body.expression);
+    body.languages.reading = 'none';
+    assert.equal((await (await post(body, 'vocabulary')).json()).card.reading, '');
+    body.languages.learning = 'es';
+    assert.equal((await post(body, 'vocabulary')).status, 422);
+});
+
+test('both endpoints reject unknown settings before constructing prompts', async () => {
+    const body = { expression: 'hola', message: 'test', previousMessages: [], languages: { translation: 'unsupported' } };
+    assert.equal((await post(body)).status, 400);
+    assert.equal((await post(body, 'vocabulary')).status, 400);
+});

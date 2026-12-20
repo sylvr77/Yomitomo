@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { addNote, connect, fieldsFor } from './src/anki/client.ts'
-import { buildNote, defaultMapping, preview } from './src/anki/note.ts'
+import { addNote, connect, fieldsFor, createJapaneseModel, japaneseModel } from './src/anki/client.ts'
+import { buildNote, defaultMapping, preview, mapFields, validateDraft } from './src/anki/note.ts'
 
 const draft = {
   expression: 'A & B', reading: '', meaning: '<word>', partOfSpeech: '',
@@ -53,4 +53,28 @@ test('submits the exact validated note once', async t => {
 test('connection failures explain how to reconnect', async t => {
   t.mock.method(globalThis, 'fetch', async () => { throw new Error('offline') })
   await assert.rejects(connect(), /Open Anki Desktop/)
+})
+
+
+test('Cloze masks the first exact occurrence and rejects missing context', () => {
+  const mapping = mapFields(['Text', 'Back Extra'], 'Cloze')
+  assert.deepEqual(mapping, ['cloze', 'meaning'])
+  const example = { ...draft, expression: '猫', sentence: '猫と猫。' }
+  assert.equal(preview(example, mapping[0]), '{{c1::猫}}と猫。')
+  assert.equal(validateDraft(example, 'Cloze', mapping), '')
+  assert.match(validateDraft(draft, 'Cloze', mapping), /sentence/)
+})
+
+test('Japanese note template maps all seven fields and requires a meaning', async t => {
+  const calls = simulate(t, { createModel: { id: 12 } })
+  await createJapaneseModel()
+  assert.equal(calls[0].params.modelName, japaneseModel)
+  const mapping = mapFields(calls[0].params.inOrderFields, japaneseModel)
+  assert.deepEqual(mapping, ['expression', 'reading', 'meaning', 'partOfSpeech', 'sentence', 'translation', 'source'])
+  assert.match(validateDraft({ ...draft, meaning: '' }, japaneseModel, mapping), /meaning/)
+  assert.match(calls[0].params.cardTemplates[0].Back, /<ruby>/)
+})
+
+test('saved mappings take precedence over defaults', () => {
+  assert.deepEqual(mapFields(['Front', 'Back'], 'Basic', { Back: 'reading' }), ['expression', 'reading'])
 })

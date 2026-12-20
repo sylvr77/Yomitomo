@@ -1,7 +1,10 @@
+import { languageSettings } from '../utils/constants.js';
 import { vocabulary } from '../utils/vocabulary.js';
 import { waitingForAIResponse } from '../utils/gptResponse.js';
 
 export async function chatWithGPT(req, res) {
+    const languages = languageSettings(req.body?.languages);
+    if (!languages) return res.status(400).json({ message: 'Invalid language settings.' });
     const { message, previousMessages, highlightedText = '' } = req.body ?? {};
     if (typeof message !== 'string' || !message.trim()) {
         return res.status(400).json({ message: 'Message cannot be empty.' });
@@ -12,7 +15,7 @@ export async function chatWithGPT(req, res) {
     }
 
     try {
-        const text = await waitingForAIResponse(req.body);
+        const text = await waitingForAIResponse({ ...req.body, languages });
         res.json({ sender: 'bot', message: text, timestamp: Date.now() });
     } catch (error) {
         aiError(res, error);
@@ -25,7 +28,15 @@ export async function createVocabulary(req, res) {
         return res.status(400).json({ message: 'Enter an expression of up to 1,000 characters.' });
     }
     try {
-        res.json(await vocabulary(expression.trim()));
+        const sentence = req.body.sentence ?? '';
+        if (typeof sentence !== 'string' || sentence.length > 1000) {
+            return res.status(400).json({ message: 'Use a sentence of up to 1,000 characters.' });
+        }
+        const languages = languageSettings(req.body.languages);
+        if (!languages) return res.status(400).json({ message: 'Invalid language settings.' });
+        const entry = await vocabulary(expression.trim(), sentence.trim(), languages);
+        if (!entry) return res.status(422).json({ message: 'Mock mode supports fixed examples. Try a suggested word or start live AI.' });
+        res.json(entry);
     } catch (error) {
         aiError(res, error);
     }

@@ -1,341 +1,57 @@
-import React, { useState, useRef, useEffect } from 'react';
-import { IoSend } from 'react-icons/io5';
-import { motion } from 'framer-motion'; // Add AnimatePresence
-import { MdTranslate } from 'react-icons/md'; // Import translate icon
-import TranslateTooltip from '../ui/TranslateTooltip.tsx'; // Import TranslateTooltip component
+import { languages, type Preferences } from '../languages'
+import { useEffect, useRef, useState } from 'react'
+import { FiSend, FiTrash2 } from 'react-icons/fi'
 
-async function requestChat(payload: object): Promise<string> {
-  const reply = await chrome.runtime.sendMessage({ action: 'apiRequest', data: payload });
-  if (!reply?.success) throw new Error(reply?.error || 'Refresh the page to reconnect Yomitomo.');
-  return reply.data.message;
-}
+type Message = { sender: 'bot' | 'user', message: string }
+export default function ChatSection({ text, preferences }: { text: string, preferences: Preferences }) {
+  const [history, setHistory] = useState<Message[]>([])
+  const [input, setInput] = useState('')
+  const [error, setError] = useState('')
+  const [pending, setPending] = useState(false)
+  const end = useRef<HTMLDivElement>(null)
+  useEffect(() => { end.current?.scrollIntoView({ block: 'nearest' }) }, [history, pending])
 
-interface Message {
-  text: string;
-  sender: 'user' | 'bot'; 
-  timestamp: Date;
-}
-
-interface ChatSectionProps {
-  highlightedText: string;
-  messages: Message[];  // Added messages prop
-  setMessages: React.Dispatch<React.SetStateAction<Message[]>>; // Added setMessages prop
-}
-
-const ChatSection: React.FC<ChatSectionProps> = ({ highlightedText, messages, setMessages }) => {
-  const [inputText, setInputText] = useState('');
-  const [isLoading, setIsLoading] = useState(false);
-  const messagesEndRef = useRef<HTMLDivElement>(null);
-  const textareaRef = useRef<HTMLTextAreaElement>(null);
-  const [showTranslateTooltip, setShowTranslateTooltip] = useState(false); // Track tooltip visibility
-
-  // Auto-scroll to bottom when messages change
-  useEffect(() => {
-    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
-  }, [messages]);
-
-  // Auto-resize textarea when content changes
-  useEffect(() => {
-    const textarea = textareaRef.current;
-    if (!textarea) return;
-    
-    // Reset height to auto to get the correct scrollHeight
-    textarea.style.height = 'auto';
-    
-    // Set the height to scrollHeight to fit the content
-    const newHeight = Math.min(textarea.scrollHeight, 120); // Cap at 120px
-    textarea.style.height = `${newHeight}px`;
-  }, [inputText]);
-
-  const [error, setError] = useState('');
-
-  const send = async (translate: boolean) => {
-    if (isLoading || !(translate ? highlightedText : inputText).trim()) return;
-    const preview = highlightedText.slice(0, 100) + (highlightedText.length > 100 ? '...' : '');
-    const text = translate ? `Translate this text: "${preview}"` : inputText;
-    setMessages(prev => [...prev, { text, sender: 'user', timestamp: new Date() }]);
-    if (!translate) setInputText('');
-    setIsLoading(true);
-    setError('');
-
+  async function send(message: string, translate = false) {
+    if (!message.trim() || pending) return
+    setError('')
+    setPending(true)
+    if (!translate) setInput('')
+    const next: Message[] = [...history, { sender: 'user', message }]
+    setHistory(next)
     try {
-      const reply = await requestChat({
-        message: translate ? 'Please translate the highlighted text to English' : inputText,
-        previousMessages: messages.slice(-5).map(msg => ({ sender: msg.sender, message: msg.text })),
-        highlightedText,
-        isTranslationRequest: translate,
-      });
-      setMessages(prev => [...prev, { text: reply, sender: 'bot', timestamp: new Date() }]);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Chat request failed.');
-    } finally {
-      setIsLoading(false);
-    }
-  };
+      const response = await fetch('http://127.0.0.1:5000/api/chat', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ languages: preferences, message, highlightedText: text, previousMessages: history.slice(-5), isTranslationRequest: translate }),
+        signal: AbortSignal.timeout(25000)
+      })
+      const data = await response.json()
+      if (!response.ok) throw new Error(data.message)
+      setHistory([...next, { sender: 'bot', message: data.message }])
+    } catch (e) {
+      setError(e instanceof TypeError ? 'Cannot reach Yomitomo. Start npm run dev.' : (e as Error).message)
+    } finally { setPending(false) }
+  }
 
-  const handleSendMessage = () => send(false);
-  const handleQuickTranslate = () => send(true);
-
-  const handleKeyPress = (e: React.KeyboardEvent) => {
-    if (e.key === 'Enter' && !e.shiftKey) {
-      e.preventDefault();
-      handleSendMessage();
-    }
-  };
-
-  // Typing indicator component for loading state
-  const TypingIndicator = () => (
-    <div
-      style={{
-        display: "flex",
-        justifyContent: "flex-start",
-        marginBottom: "16px"
-      }}
-    >
-      <div style={{
-        padding: "14px 18px",
-        borderRadius: "18px 18px 18px 4px",
-        backgroundColor: "#f1f5f9",
-        color: "#334155",
-        boxShadow: "0 1px 2px rgba(0,0,0,0.05)",
-        display: "flex",
-        alignItems: "center",
-        minWidth: "60px"
-      }}>
-        <div style={{ display: "flex", alignItems: "center" }}>
-          {[0, 1, 2].map((i) => (
-            <motion.div
-              key={i}
-              initial={{ opacity: 0.3 }}
-              animate={{ opacity: [0.3, 1, 0.3] }}
-              transition={{
-                duration: 1.4,
-                repeat: Infinity,
-                delay: i * 0.2,
-                ease: "easeInOut"
-              }}
-              style={{
-                width: "8px",
-                height: "8px",
-                backgroundColor: "#64748b",
-                borderRadius: "50%",
-                margin: "0 3px"
-              }}
-            />
-          ))}
-        </div>
-      </div>
+  const translateLabel = 'Translate to ' + languages[preferences.translation].name
+  return <div className="chat">
+    <div className="between"><strong>Conversation</strong>
+      <button disabled={!history.length || pending} title="Clear conversation" onClick={() => { setHistory([]); setError('') }}><FiTrash2 /> Clear</button>
     </div>
-  );
-
-  
-
-  return (
-    <div style={{
-      width: "calc(100% - 20px)",
-      height: "calc(100% - 70px)",
-      margin: "60px 10px 0px 10px",
-      backgroundColor: "white",
-      borderRadius: "12px",
-      boxShadow: "0 2px 8px rgba(0, 0, 0, 0.1)",
-      overflow: "hidden",
-      display: "flex",
-      flexDirection: "column",
-      transform: "scale(1)",  // Force scale to 1
-      fontSize: "16px",       // Set base font size
-    }}>
-      {/* Highlighted text section */}
-      <div style={{
-        padding: "15px",
-        borderBottom: "1px solid #edf2f7",
-        backgroundColor: "#f8fafc"
-      }}>
-        <div style={{
-          fontSize: "12px",  // Explicitly set size
-          color: "#64748b",
-          marginBottom: "4px"
-        }}>
-          <button
-            type="button"
-            onClick={async event => {
-              if (!event.isTrusted) return;
-              try {
-                const reply = await chrome.runtime.sendMessage({ action: 'openAnkiEditor', expression: highlightedText });
-                if (!reply?.success) throw new Error();
-              } catch {
-                setError('Unable to open the Anki editor. Reload the extension and refresh this page.');
-              }
-            }}
-            style={{ background: '#4338ca', color: 'white', fontSize: 13, padding: '6px 12px', borderRadius: 8, cursor: 'pointer', border: 0, marginRight: 12 }}
-          >+ Anki note</button>
-          Selected Text
-        </div>
-        <div style={{
-          backgroundColor: "#ebf5ff",
-          padding: "10px",
-          borderRadius: "8px",
-          fontSize: "14px",  // Explicitly set size
-          borderLeft: "4px solid #3b82f6",
-          maxHeight: "100px",
-          overflow: "hidden",
-          textOverflow: "ellipsis",
-          display: "-webkit-box",
-          WebkitLineClamp: 4,
-          WebkitBoxOrient: "vertical",
-          wordBreak: "break-word"
-        }}>
-          {highlightedText || "No text selected"}
-        </div>
-      </div>
-
-      {/* Messages area */}
-      <div style={{
-        flex: 1,
-        overflowY: "auto",
-        padding: "15px",
-        scrollbarWidth: "thin",
-        scrollbarColor: "#cbd5e1 transparent",
-      }}>
-        {messages.map((message, idx) => (
-          <div
-            key={idx}
-            style={{
-              display: "flex",
-              justifyContent: message.sender === 'user' ? 'flex-end' : 'flex-start',
-              marginBottom: "16px"
-            }}
-          >
-            <div style={{
-              maxWidth: "75%",
-              padding: "12px 16px",
-              borderRadius: message.sender === 'user' ? "18px 18px 4px 18px" : "18px 18px 18px 4px",
-              backgroundColor: message.sender === 'user' ? "#3b82f6" : "#f1f5f9",
-              color: message.sender === 'user' ? "white" : "#334155",
-              boxShadow: "0 1px 2px rgba(0,0,0,0.05)"
-            }}>
-              {message.text}
-            </div>
-          </div>
-        ))}
-        
-        {/* Show typing indicator when loading */}
-        {error && <p role="alert" style={{ color: "#b91c1c" }}>{error}</p>}
-        {isLoading && <TypingIndicator />}
-        
-        <div ref={messagesEndRef} />
-      </div>
-
-      {/* Input area */}
-      <div style={{
-        borderTop: "1px solid #edf2f7",
-        padding: "15px",
-        display: "flex",
-        alignItems: "flex-end",
-        backgroundColor: "#ffffff"
-      }}>
-        <div style={{
-          flex: 1,
-          position: "relative",
-          borderRadius: "20px",
-          border: "1px solid #e2e8f0",
-          overflow: "hidden",
-          transition: "all 0.2s ease"
-        }}>
-          <textarea
-            ref={textareaRef}
-            value={inputText}
-            onChange={(e) => setInputText(e.target.value)}
-            onKeyDown={handleKeyPress}
-            placeholder="Ask a question about the highlighted text..."
-            disabled={isLoading}
-            style={{
-              width: "100%",
-              border: "none",
-              borderRadius: "20px",
-              padding: "12px 16px",
-              resize: "none",
-              minHeight: "48px",
-              maxHeight: "120px",
-              lineHeight: "24px",
-              outline: "none",
-              fontSize: "14px",
-              fontFamily: "inherit",
-              overflowY: "auto",
-              scrollbarWidth: "thin",
-              scrollbarColor: "#cbd5e1 transparent",
-              boxSizing: "border-box",
-              transition: "height 0.2s ease",
-              opacity: isLoading ? 0.7 : 1,
-            }}
-          />
-        </div>
-        <div
-          style={{
-            display: "flex",
-            flexDirection: "column",
-            justifyItems: "center",
-            alignItems: "center",
-            marginLeft: "10px",
-            flexShrink: 0,
-            gap: "10px",
-          }}
-        >
-          <div style={{ position: 'relative' }}>
-            <motion.button
-              whileHover={{ scale: 1.05 }}
-              whileTap={{ scale: 0.95 }}
-              onClick={handleQuickTranslate}
-              disabled={isLoading || !highlightedText.trim()}
-              onMouseEnter={() => setShowTranslateTooltip(true)}
-              onMouseLeave={() => setShowTranslateTooltip(false)}
-              title="Translate highlighted text to English"
-              style={{
-                width: "48px",
-                height: "48px",
-                borderRadius: "50%",
-                backgroundColor: isLoading ? "#9ca3af" : "#10b981", // Green color for translate button
-                color: "white",
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-                border: "none",
-                cursor: (isLoading || !highlightedText.trim()) ? "not-allowed" : "pointer",
-                flexShrink: 0,
-                opacity: (isLoading || !highlightedText.trim()) ? 0.7 : 1
-              }}
-            >
-              <MdTranslate size={22} />
-            </motion.button>
-            <TranslateTooltip showTranslateTooltip={showTranslateTooltip} position="left"/>
-          </div>
-
-          <motion.button
-            whileHover={{ scale: 1.05 }}
-            whileTap={{ scale: 0.95 }}
-            onClick={handleSendMessage}
-            disabled={isLoading || inputText.trim() === ''}
-            style={{
-              width: "48px",
-              height: "48px",
-              borderRadius: "50%",
-              backgroundColor: isLoading ? "#93c5fd" : "#3b82f6",
-              color: "white",
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-              border: "none",
-              cursor: isLoading ? "not-allowed" : "pointer",
-              flexShrink: 0,
-              opacity: (isLoading || inputText.trim() === '') ? 0.7 : 1
-            }}
-          >
-            <IoSend />
-          </motion.button>
-        </div>
-        
-      </div>
+    <div className="thread">
+      {!history.length && <div className="intro"><h2>Ask about this passage</h2>
+        <p>Explore a grammar point, a nuance, or another way to say it.</p>
+        {['Explain the grammar', 'Give me two examples'].map(q =>
+          <button key={q} disabled={!text} onClick={() => send(q)}>{q}</button>)}</div>}
+      {history.map((m, i) => <div dir="auto" key={i} className={m.sender}>{m.message}</div>)}
+      {pending && <p role="status">Thinking…</p>}
+      {error && <p className="error">{error}</p>}
+      <div ref={end} />
     </div>
-  );
-};
-
-export default ChatSection;
+    <button className="translate" disabled={!text || pending} onClick={() => send(translateLabel, true)}>{translateLabel}</button>
+    <form onSubmit={e => { e.preventDefault(); send(input) }}>
+      <textarea dir="auto" aria-label="Question" rows={2} value={input} placeholder="Ask a question…" onChange={e => setInput(e.target.value)}
+        onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); send(input) } }} />
+      <button className="primary" aria-label="Send" disabled={!input.trim() || pending}><FiSend /></button>
+    </form>
+  </div>
+}

@@ -1,4 +1,4 @@
-type Action = 'version' | 'deckNames' | 'modelNames' | 'modelFieldNames' | 'canAddNotes' | 'addNote'
+type Action = 'version' | 'deckNames' | 'modelNames' | 'modelFieldNames' | 'canAddNotes' | 'addNote' | 'createModel'
 
 async function call(action: Action, params: object = {}): Promise<unknown> {
   const response = await fetch('http://127.0.0.1:8765', {
@@ -43,4 +43,19 @@ export async function addNote(note: object) {
   const id = await call('addNote', { note })
   if (typeof id !== 'number') throw new Error('Save could not be confirmed. Check Anki before retrying.')
   return id
+}
+
+
+export const japaneseModel = 'Yomitomo Japanese'
+export function createJapaneseModel() {
+  return call('createModel', {
+    modelName: japaneseModel,
+    inOrderFields: ['Expression', 'Reading', 'Meaning', 'Part of speech', 'Sentence', 'Translation', 'Source'],
+    css: '.card {font: 20px/1.6 system-ui; text-align:center; overflow-wrap:anywhere} .term {font-size:34px} .sub {font-size:15px;opacity:.75} rt {font-size:16px}',
+    cardTemplates: [{
+      Name: 'Recognition',
+      Front: '<div class="term" lang="ja">{{Expression}}</div>',
+      Back: '<div class="term" lang="ja"><ruby>{{Expression}}<rt>{{Reading}}</rt></ruby></div><hr id="answer">{{Meaning}}<div class="sub">{{Part of speech}}</div><p lang="ja">{{Sentence}}</p>{{Translation}}<p class="sub">{{Source}}</p>'
+    }]
+  })
 }

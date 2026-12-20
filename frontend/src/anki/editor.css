@@ -1,6 +1,6 @@
 * { box-sizing: border-box }
 body { margin: 0; font: 14px/1.45 system-ui, sans-serif; background: #f5f6fb; color: #202942 }
-#root { min-height: 100vh; display: flex; flex-direction: column }
+.editor { min-height: 100vh; display: flex; flex-direction: column }
 header, footer, .line { display: flex; align-items: center; justify-content: space-between; gap: 12px }
 header, footer { background: white; padding: 14px 22px; border-bottom: 1px solid #e1e5ef }
 footer { position: sticky; bottom: 0; border-top: 1px solid #dbe0ed; color: #465770; font-size: 13px }
@@ -28,3 +28,14 @@ i { display: inline-block; width: 8px; height: 8px; border-radius: 50%; backgrou
 .online { background: #159478 }
 .error { color: #af303b }
 @media (max-width: 440px) { .pair, .row { grid-template-columns: 1fr } header, footer { flex-wrap: wrap } }
+
+
+.flash { display:flex; flex-direction:column; align-items:center; gap:12px; margin:14px 0; padding:20px; width:100%; white-space:pre-wrap; overflow-wrap:anywhere }
+.flash strong { font-size:19px }
+.flash span { font-weight:400 }
+summary { cursor:pointer; font-weight:600; padding:8px 0 }
+
+
+.hint { font-size:12px; color:#5f6980 }
+.editor main { min-width:0 }
+.editor .line { flex-wrap:wrap }

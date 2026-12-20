@@ -1,0 +1,94 @@
+body { background: white }
+.reader, .popup {
+  --paper:#fff; --ink:#22263d; --muted:#606986; --rule:#e3e5ef; --wash:#f6f7fb;
+  --accent:#5244bf; --tint:#efedff; --jade:#14755f; --mint:#e2f5ed;
+  background:var(--paper); color:var(--ink); overflow-wrap:anywhere;
+}
+.reader[data-dark=true] {
+  color-scheme:dark; --paper:#191b29; --ink:#f5f5ff; --muted:#babed6; --rule:#383b53;
+  --wash:#111320; --accent:#b4aaff; --tint:#302d51; --jade:#81dec0; --mint:#1b4039;
+}
+.reader { height:100dvh; display:flex; flex-direction:column }
+.reader :is(input,textarea,select,button,header,footer,section,.bot,.flash), .popup button {
+  background:var(--paper); border-color:var(--rule); color:var(--ink)
+}
+.reader :is(label,footer,p), .popup :is(p,.info) { color:var(--muted) }
+.reader small,.reader .error { color:var(--accent) }
+.reader .error { color:#cb5054 }
+.reader .preview,.reader .editor { background:var(--wash) }
+.reader button,.popup button { display:inline-flex; align-items:center; justify-content:center; gap:7px; transition:box-shadow .15s }
+.reader button:hover,.popup button:hover { background:var(--tint); color:var(--accent) }
+.reader button.primary,.popup button.primary,.reader .user { background:#5546cb; color:white }
+.reader button.primary:hover,.popup button.primary:hover { background:#4534b2; color:white }
+svg { width:17px; height:17px; flex-shrink:0 }
+.between,.brand,.term,nav,form { display:flex; align-items:center; gap:8px; justify-content:space-between }
+.brand { font-weight:750; font-size:19px; letter-spacing:-.7px }
+.brand b,.glyph { background:#5546cb; color:white; border-radius:11px; display:grid; place-items:center; height:34px; width:34px; font: bold 21px serif }
+.mast { padding:16px 18px 12px }
+.reader .icon,.reader .pin { border:0; color:var(--muted); padding:6px }
+.reader .pin { font-size:12px }
+.pin svg { width:13px }
+.reader .pin[aria-pressed=true] { color:var(--accent); background:var(--tint) }
+nav { margin:0 16px; padding:4px; gap:2px; background:var(--wash); border-radius:12px }
+.reader nav button { flex:1; border:0; background:transparent; color:var(--muted); padding:9px 2px }
+.reader nav button[aria-pressed=true] { color:var(--accent); background:var(--paper); box-shadow:inset 0 -2px var(--accent) }
+.selection { padding:14px 18px 12px; border-bottom:1px solid var(--rule) }
+.reader small { font-size:10px }
+.term { min-height:46px }
+.reader .term textarea,.term ruby { font:600 22px/1.5 system-ui; padding:0; border:0; resize:none; max-height:100px; overflow:auto }
+.term textarea::placeholder { font:400 17px system-ui; color:var(--muted) }
+.term rt { color:var(--accent); font:500 12px system-ui }
+.scroll { flex:1; overflow-y:auto; min-height:0 }
+.lookup,.chat { padding:16px 18px }
+.full { width:100%; min-height:44px; margin-bottom:10px }
+.passage { padding:0 0 12px }
+.passage label { display:flex; align-items:center; cursor:pointer }
+.passage input { width:auto; accent-color:var(--accent) }
+.passage p { max-height:100px; overflow:auto; margin:6px 0 }
+.reader .meaning { background:var(--wash); margin-bottom:15px; padding:18px }
+.meaning h1 { font-size:22px; margin:12px 0; line-height:1.35 }
+.meaning hr { border:0; border-top:1px solid var(--rule); margin:15px 0 }
+.meaning p { margin:6px 0 }
+.reader .meaning p[dir]:first-of-type { color:var(--ink); font-size:17px; line-height:1.7 }
+.badge { border-radius:20px; background:var(--mint); color:var(--jade); padding:4px 10px; font-size:12px }
+.intro { text-align:center; padding:32px 10px; max-width:340px; margin:auto }
+.intro p,.popup p { line-height:1.65 }
+.glyph { margin:0 auto 16px; background:var(--tint); color:var(--accent); width:62px; height:62px; font-size:33px; border-radius:22px; transform:rotate(-7deg) }
+.recent .between { padding:12px 0; border-bottom:1px solid var(--rule) }
+.recent span { font-size:12px; color:var(--muted) }
+.chat { display:flex; flex-direction:column; height:100%; gap:10px }
+.thread { flex:1; overflow:auto }
+.thread button { margin:4px }
+.thread .bot,.user { width:fit-content; max-width:92%; margin:12px 0; padding:12px; border-radius:14px; white-space:pre-wrap }
+.reader .thread .bot { background:var(--wash); line-height:1.6 }
+.user { margin-left:auto }
+.chat textarea { resize:none }
+.reader .translate { align-self:flex-start; font-size:12px; color:var(--accent) }
+.notes { margin-top:12px; background:var(--wash) }
+.notes header,.notes footer { padding:10px 14px; gap:6px }
+.notes header button { font-size:12px; padding:7px }
+.notes main { padding:10px }
+.notes section { padding:12px }
+.notes .editor { min-height:100% }
+.notes footer { flex-wrap:nowrap; font-size:12px }
+.popup { width:308px; padding:20px }
+.popup .info { border-top:1px solid var(--rule); padding-top:14px; margin-top:8px; font-size:12px }
+kbd { padding:3px 6px; background:var(--wash); border-radius:5px }
+@media(max-width:330px) { nav svg { display:none } .reader .notes header { flex-wrap:wrap } }
+
+
+.settings { background:var(--wash); border-radius:10px; margin:0 16px 12px; padding:12px }
+.settings label { display:flex; align-items:center; margin-bottom:8px }
+.settings input { width:auto; accent-color:var(--accent) }
+.reader .term textarea { min-width:0 }
+.reader .full { flex-shrink:1; white-space:normal; overflow-wrap:anywhere }
+.notes .editor select { min-width:0 }
+
+
+.settings { max-height:50dvh; overflow:auto; flex-shrink:0 }
+.languages { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:4px 10px }
+.languages label:first-child { grid-column:1/-1 }
+.reader .languages label { display:grid; gap:4px }
+.reader .languages select { padding:6px; font-size:13px }
+.reader .languageBadge { border:0; color:var(--accent); background:var(--tint); padding:5px 9px; font-size:12px; flex-shrink:1 }
+.reader .settings fieldset { margin-bottom:6px; border-bottom:1px solid var(--rule) }
