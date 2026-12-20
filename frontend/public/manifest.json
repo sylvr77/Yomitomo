@@ -1,50 +1,68 @@
 {
-    "name": "Yomitomo",
-    "version": "1.0.0",
-    "manifest_version": 3,
-    "description": "A Google Chrome extension with direct ChatGPT integration and user-installed dictionaries to allow for seamless, contextual lookups of unknown words and grammar concepts in the user’s target foreign language with user-customizable flashcard generation for the app Anki",
-    "action": {
-        "default_title": "Yomitomo",
-        "default_popup": "src/popup/index.html"
+  "name": "Yomitomo",
+  "version": "1.0.0",
+  "manifest_version": 3,
+  "description": "Look up Japanese, Mandarin and Korean offline, ask language questions and create Anki notes.",
+  "action": {
+    "default_title": "Yomitomo",
+    "default_popup": "src/popup/index.html",
+    "default_icon": {
+      "16": "icons/yomitomo-16.png",
+      "20": "icons/yomitomo-20.png",
+      "24": "icons/yomitomo-24.png",
+      "32": "icons/yomitomo-32.png",
+      "40": "icons/yomitomo-40.png",
+      "48": "icons/yomitomo-48.png",
+      "64": "icons/yomitomo-64.png",
+      "128": "icons/yomitomo-128.png"
+    }
+  },
+  "permissions": [
+    "sidePanel",
+    "storage"
+  ],
+  "background": {
+    "type": "module",
+    "service_worker": "background.js"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "<all_urls>"
+      ],
+      "js": [
+        "contentScript.js"
+      ]
+    }
+  ],
+  "commands": {
+    "_execute_action": {
+      "suggested_key": {
+        "default": "Ctrl+Shift+Y"
+      }
     },
-    "permissions": [
-        "scripting",
-        "tabs",
-        "storage",
-        "activeTab"
-    ],
-    "background": {
-        "service_worker": "background.js"
-    },
-    "content_scripts": [
-        {
-        "matches": ["<all_urls>"],
-        "js": ["contentScript.js"]
-        }
-    ],
-    "commands": {
-        "_execute_action": {
-            "suggested_key": {
-                "default": "Ctrl+Shift+Y"
-            }
-        },
-        "toggle_overlay": {
-            "suggested_key": {
-                "default": "Ctrl+Shift+K"
-            },
-            "description": "Toggle the overlay"
-        }
-    },
-    "host_permissions": [
-        "https://*/*",
-        "http://*/*",
-        "http://localhost:5000/*"
-    ],
-    "web_accessible_resources": [
-        {
-        "resources": ["*.js"],
-        "matches": ["<all_urls>"],
-        "extension_ids": ["*"]
-        }
-    ]
+    "toggle_overlay": {
+      "suggested_key": {
+        "default": "Ctrl+Shift+K"
+      },
+      "description": "Toggle the overlay"
+    }
+  },
+  "host_permissions": [
+    "http://127.0.0.1/*"
+  ],
+  "minimum_chrome_version": "116",
+  "side_panel": {
+    "default_path": "src/overlay/overlay.html"
+  },
+  "icons": {
+    "16": "icons/yomitomo-16.png",
+    "20": "icons/yomitomo-20.png",
+    "24": "icons/yomitomo-24.png",
+    "32": "icons/yomitomo-32.png",
+    "40": "icons/yomitomo-40.png",
+    "48": "icons/yomitomo-48.png",
+    "64": "icons/yomitomo-64.png",
+    "128": "icons/yomitomo-128.png"
+  }
 }

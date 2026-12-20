@@ -1,109 +1,36 @@
-import logo from './assets/Yomitomo.png'
-import { useState } from 'react';
+import { Shortcuts } from './Shortcuts'
+import { useEffect, useState } from 'react'
+import { FiArrowRight, FiLayers } from 'react-icons/fi'
+import { openEditor } from './anki/save'
+import { emptyDraft } from './anki/vocabulary'
+import { connect } from './anki/client'
 
-function Popup() {
-  const styles = {
-    container: {
-      width: '300px',
-      height: '500px',
-      margin: '0',
-      padding: '10px',
-      boxSizing: 'border-box' as const,
-    },
-    title: {
-      fontFamily: '"Zen Dots", sans-serif',
-      fontSize: '36px',
-    },
-  };
-
-  const [language, setLanguage] = useState<String>("EN");
-
-  const openOverlay = () => {
-    // Send a message to the active tab to trigger the overlay injection
-    chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
-      if (tabs[0].id !== undefined) {
-        chrome.runtime.sendMessage({ action: "toggleOverlay" });
-      }
-    });
-  };
-  
-  const toggleLanguage = () => {
-    // toggle display language of the popup... (currently only english and japanese)
-    if (language === "EN") setLanguage("JP");
-    else setLanguage("EN");
-  };
-
-  return (
-    <>
-      
-      <div className='app-container flex flex-col bg-white' style={styles.container}>
-        <div className='header grid grid-cols-12 my-2 gap-2'>
-          <a href="https://github.com/RoninSR7/Yomitomo" target="_blank" className="col-span-3">
-            <img 
-              src={logo}
-              className=""
-              alt="Yomitomo logo"
-              width={150} 
-              height={150} />
-          </a>
-
-          <h1 className='col-span-9 text-3xl font-bold text-slate-500 flex items-center justify-center logo-title' style={styles.title}>
-            Yomitomo
-          </h1>
-        </div>
-
-        <div className='content flex flex-col justify-center items-center'>
-          <div className='flex flex-row justify-center items-center text-center min-h-15'>
-            <h2>
-          
-            {
-              language === "EN" 
-              ? "Yomitomo is a GPT-integrated language translation/chat app." 
-              : "読み友はGPTを使った言語通訳とチャットアプリです。"
-            
-            }
-            
-            </h2>
-          </div>
-        </div>
-        
-        <div className='flex flex-col justify-center items-center'>
-          
-          <button
-            onClick={openOverlay} 
-            className="rounded-2xl bg-gradient-to-r from-[#7068f0] to-[#03b1d5] shadow-md border border-slate-500 my-5 hover:scale-110 transition-transform duration-300 px-8 py-2 w-48 cursor-pointer transform">
-            {
-              language === "EN"
-              ? "Open Yomitomo" 
-              : "読み友を開く"
-            }
-
-          </button>
-
-          <button
-          onClick = {toggleLanguage}
-
-          
-          className = "rounded-2xl bg-gradient-to-r from-[#7068f0] to-[#03b1d5] shadow-md border border-slate-500 my-5 hover:scale-110 transition-transform duration-300 px-8 py-2 min-w-48 cursor-pointer transform">
-          
-          { 
-            language === "EN" ? (
-              <>
-                Change language <br /> (Options: EN, JP)
-              </>
-            ) : (
-              <>
-                言語を変える <br /> (選択：英語、日本語)
-              </>
-            )
-          }
-
-          </button>
-        </div>
-
-      </div>
-    </>
-  )
+export default function Popup() {
+  const [jp, setJp] = useState(false)
+  const [status, setStatus] = useState('…')
+  const [error, setError] = useState('')
+  useEffect(() => {
+    chrome.storage?.local.get('jp').then(p => setJp(!!p.jp))
+    connect().then(() => setStatus('Connected'), () => setStatus('Offline'))
+  }, [])
+  async function open(reader: boolean) {
+    try {
+      if (reader) {
+        const win = await chrome.windows.getCurrent()
+        if (win.id === undefined) throw new Error()
+        await chrome.sidePanel.open({ windowId: win.id })
+      } else await openEditor(emptyDraft)
+      window.close()
+    } catch { setError('Reload Yomitomo in Chrome and try again.') }
+  }
+  return <div className="popup">
+    <div className="between"><div className="brand"><img src="/icons/yomitomo-48.png" width="34" height="34" alt="" /> Yomitomo</div>
+      <button onClick={() => {setJp(!jp); chrome.storage?.local.set({ jp: !jp })}}>{jp ? 'EN' : '日本語'}</button></div>
+    <p>{jp ? '単語を調べて、質問して、Anki に保存。' : 'Look up words, ask questions and save what you learn.'}</p>
+    <button className="primary full" onClick={() => open(true)}>{jp ? '読み友を開く' : 'Open Yomitomo'} <FiArrowRight /></button>
+    <button className="full" onClick={() => open(false)}><FiLayers />{jp ? 'Anki に追加' : 'New Anki note'}</button>
+    <div className="between info"><span><i className={status === 'Connected' ? 'online' : ''} />Anki · {status}</span></div>
+    <Shortcuts japanese={jp} />
+    {error && <p className="error">{error}</p>}
+  </div>
 }
-
-export default Popup
